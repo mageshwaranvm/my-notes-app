@@ -428,6 +428,114 @@
       renderNotes();
     }
 
+
+    function escapeHtml(value) {
+      return String(value || "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function renderExportPage(page) {
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = 1000;
+      exportCanvas.height = 1414;
+      const exportCtx = exportCanvas.getContext("2d");
+      exportCtx.fillStyle = "#fff";
+      exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+      if (page.paper === "lined") {
+        exportCtx.strokeStyle = "#dce5f5";
+        exportCtx.lineWidth = 2;
+        for (let y = 132; y < exportCanvas.height; y += 132) {
+          exportCtx.beginPath(); exportCtx.moveTo(0, y); exportCtx.lineTo(exportCanvas.width, y); exportCtx.stroke();
+        }
+      } else if (page.paper === "grid") {
+        exportCtx.strokeStyle = "#e5e7f2";
+        exportCtx.lineWidth = 1.5;
+        for (let x = 33; x < exportCanvas.width; x += 33) {
+          exportCtx.beginPath(); exportCtx.moveTo(x, 0); exportCtx.lineTo(x, exportCanvas.height); exportCtx.stroke();
+        }
+        for (let y = 113; y < exportCanvas.height; y += 113) {
+          exportCtx.beginPath(); exportCtx.moveTo(0, y); exportCtx.lineTo(exportCanvas.width, y); exportCtx.stroke();
+        }
+      }
+
+      (page.strokes || []).forEach(stroke => {
+        if (!stroke.points || !stroke.points.length) return;
+        exportCtx.save();
+        exportCtx.lineCap = "round";
+        exportCtx.lineJoin = "round";
+        exportCtx.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
+        exportCtx.globalAlpha = stroke.tool === "highlighter" ? 0.18 : 1;
+        exportCtx.strokeStyle = stroke.color || "#202238";
+        for (let i = 1; i < stroke.points.length; i++) {
+          const a = stroke.points[i - 1];
+          const b = stroke.points[i];
+          const pressure = b.pressure > 0 ? b.pressure : 0.5;
+          exportCtx.lineWidth = stroke.tool === "eraser"
+            ? Math.max(30, stroke.size * 12.5)
+            : stroke.tool === "highlighter"
+              ? Math.max(20, stroke.size * 10)
+              : Math.max(3, stroke.size * (0.35 + pressure * 1.3) * 3.5);
+          exportCtx.beginPath();
+          exportCtx.moveTo(a.x * exportCanvas.width, a.y * exportCanvas.height);
+          exportCtx.lineTo(b.x * exportCanvas.width, b.y * exportCanvas.height);
+          exportCtx.stroke();
+        }
+        if (stroke.points.length === 1) {
+          const point = stroke.points[0];
+          const dotSize = stroke.tool === "eraser" ? Math.max(15, stroke.size * 6)
+            : stroke.tool === "highlighter" ? Math.max(10, stroke.size * 5)
+            : Math.max(3, stroke.size * 1.75);
+          exportCtx.fillStyle = stroke.color || "#202238";
+          exportCtx.beginPath();
+          exportCtx.arc(point.x * exportCanvas.width, point.y * exportCanvas.height, dotSize, 0, Math.PI * 2);
+          exportCtx.fill();
+        }
+        exportCtx.restore();
+      });
+      return exportCanvas.toDataURL("image/png");
+    }
+
+    function exportNotePdf(note) {
+      const printWindow = window.open("", "_blank");
+      if (!printWindow) {
+        status.textContent = "Allow pop-ups for this site, then try Export PDF again.";
+        return;
+      }
+
+      const notePages = Array.isArray(note.pages) && note.pages.length
+        ? note.pages
+        : [{ strokes: Array.isArray(note.strokes) ? note.strokes : [], paper: "blank" }];
+      const pageMarkup = notePages.map((page, index) => {
+        const imageUrl = renderExportPage(page);
+        const intro = index === 0 && note.content
+          ? '<p class="typed-note">' + escapeHtml(note.content).replace(/\n/g, "<br>") + '</p>'
+          : "";
+        return '<section class="pdf-page"><h1>' + escapeHtml(note.title) + '</h1>' +
+          intro + '<img class="handwriting" src="' + imageUrl + '" alt="Handwriting page ' + (index + 1) + '">' +
+          '<div class="page-number">Page ' + (index + 1) + ' of ' + notePages.length + '</div></section>';
+      }).join("");
+
+      printWindow.document.open();
+      printWindow.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8">' +
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+        '<title>' + escapeHtml(note.title) + '</title><style>' +
+        '@page{size:A4;margin:12mm}*{box-sizing:border-box}body{margin:0;color:#202238;font-family:Arial,sans-serif}' +
+        '.pdf-page{position:relative;min-height:270mm;page-break-after:always;break-after:page;padding-bottom:12mm}' +
+        '.pdf-page:last-child{page-break-after:auto;break-after:auto}h1{font-size:22px;margin:0 0 12px;overflow-wrap:anywhere}' +
+        '.typed-note{font-size:13px;line-height:1.55;white-space:normal;margin:0 0 14px;overflow-wrap:anywhere}' +
+        '.handwriting{display:block;width:100%;height:auto;border:1px solid #e5e5e5}' +
+        '.page-number{position:absolute;bottom:0;right:0;color:#777;font-size:10px}' +
+        '@media screen{body{background:#eee}.pdf-page{background:#fff;width:210mm;min-height:297mm;margin:12px auto;padding:12mm;box-shadow:0 2px 12px #bbb}}' +
+        '@media print{.pdf-page{margin:0}}' +
+        '</style></head><body>' + pageMarkup +
+        '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},350);};<\/script>' +
+        '</body></html>');
+      printWindow.document.close();
+      status.textContent = "PDF print view opened. Choose Save as PDF in the print options.";
+    }
+
     function makeButton(label, className, action) {
       const button = document.createElement("button");
       button.type = "button";
@@ -483,6 +591,7 @@
         actions.className = "note-actions";
         actions.append(
           makeButton("Edit", "secondary", () => startEdit(note.id)),
+          makeButton("Export PDF", "primary", () => exportNotePdf(note)),
           makeButton("Delete", "delete", () => removeNote(note.id))
         );
 
