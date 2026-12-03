@@ -81,6 +81,9 @@
     #drawingCanvas { display: block; width: 100%; height: 300px; touch-action: none; cursor: crosshair; }
     .canvas-hint { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
     .drawing-label { margin-top: 18px; }
+    .page-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin: 12px 0; }
+    .page-tools button, .page-tools select { padding:9px 12px; font-size:13px; }
+    .page-tools select { border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:inherit; }
     footer { margin-top: 22px; color: var(--muted); text-align: center; font-size: 12px; }
     @media (min-width: 620px) { .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   </style>
@@ -114,6 +117,18 @@
             <input id="penSize" type="range" min="1" max="12" value="3" aria-label="Pen thickness">
             <button class="secondary" id="undoStroke" type="button">Undo</button>
             <button class="delete" id="clearDrawing" type="button">Clear</button>
+          </div>
+          <div class="page-tools" aria-label="Notebook pages">
+            <button class="secondary" id="previousPage" type="button">Previous</button>
+            <span id="pageIndicator" aria-live="polite">Page 1 of 1</span>
+            <button class="secondary" id="nextPage" type="button">Next</button>
+            <button class="primary" id="addPage" type="button">+ Add page</button>
+            <label for="paperStyle">Paper</label>
+            <select id="paperStyle" aria-label="Paper style">
+              <option value="blank">Blank</option>
+              <option value="lined">Lined</option>
+              <option value="grid">Grid</option>
+            </select>
           </div>
           <div class="canvas-wrap"><canvas id="drawingCanvas" aria-label="Handwriting area"></canvas></div>
           <p class="canvas-hint">Write with your Focus Pen Pro. Touch input is ignored to help prevent accidental palm marks. Pressure sensitivity works when your browser reports stylus pressure.</p>
@@ -154,6 +169,11 @@
     const penSize = document.getElementById("penSize");
     const undoStroke = document.getElementById("undoStroke");
     const clearDrawing = document.getElementById("clearDrawing");
+    const previousPage = document.getElementById("previousPage");
+    const nextPage = document.getElementById("nextPage");
+    const addPage = document.getElementById("addPage");
+    const pageIndicator = document.getElementById("pageIndicator");
+    const paperStyle = document.getElementById("paperStyle");
 
     let notes = loadNotes();
     let editingId = null;
@@ -161,6 +181,29 @@
     let activeStroke = null;
     let currentTool = "pen";
     let activePointerId = null;
+    let pages = [{ strokes: [], paper: "blank" }];
+    let activePageIndex = 0;
+
+    function saveCurrentPage() {
+      pages[activePageIndex] = { strokes: JSON.parse(JSON.stringify(strokes)), paper: paperStyle.value };
+    }
+
+    function updatePageControls() {
+      pageIndicator.textContent = "Page " + (activePageIndex + 1) + " of " + pages.length;
+      previousPage.disabled = activePageIndex === 0;
+      nextPage.disabled = activePageIndex === pages.length - 1;
+      paperStyle.value = pages[activePageIndex].paper || "blank";
+    }
+
+    function showPage(index) {
+      if (index < 0 || index >= pages.length) return;
+      saveCurrentPage();
+      activePageIndex = index;
+      strokes = JSON.parse(JSON.stringify(pages[index].strokes || []));
+      paperStyle.value = pages[index].paper || "blank";
+      updatePageControls();
+      redrawCanvas();
+    }
 
     function loadNotes() {
       try {
@@ -190,6 +233,22 @@
       ctx.clearRect(0, 0, rect.width, rect.height);
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, rect.width, rect.height);
+      if (paperStyle.value === "lined") {
+        ctx.strokeStyle = "#dce5f5";
+        ctx.lineWidth = 1;
+        for (let y = 28; y < rect.height; y += 28) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(rect.width, y); ctx.stroke();
+        }
+      } else if (paperStyle.value === "grid") {
+        ctx.strokeStyle = "#e5e7f2";
+        ctx.lineWidth = 1;
+        for (let x = 24; x < rect.width; x += 24) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, rect.height); ctx.stroke();
+        }
+        for (let y = 24; y < rect.height; y += 24) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(rect.width, y); ctx.stroke();
+        }
+      }
       strokes.forEach(stroke => drawStroke(stroke));
     }
 
@@ -271,6 +330,22 @@
     canvas.addEventListener("pointercancel", finishStroke);
     canvas.addEventListener("lostpointercapture", finishStroke);
 
+    previousPage.addEventListener("click", () => showPage(activePageIndex - 1));
+    nextPage.addEventListener("click", () => showPage(activePageIndex + 1));
+    addPage.addEventListener("click", () => {
+      saveCurrentPage();
+      pages.push({ strokes: [], paper: paperStyle.value });
+      activePageIndex = pages.length - 1;
+      strokes = [];
+      updatePageControls();
+      redrawCanvas();
+      status.textContent = "New page added.";
+    });
+    paperStyle.addEventListener("change", () => {
+      saveCurrentPage();
+      redrawCanvas();
+    });
+
     penTool.addEventListener("click", () => setTool("pen"));
     eraserTool.addEventListener("click", () => setTool("eraser"));
     undoStroke.addEventListener("click", () => {
@@ -302,6 +377,10 @@
       form.reset();
       editingId = null;
       strokes = [];
+      pages = [{ strokes: [], paper: "blank" }];
+      activePageIndex = 0;
+      paperStyle.value = "blank";
+      updatePageControls();
       redrawCanvas();
       setTool("pen");
       saveButton.textContent = "Save note";
@@ -314,7 +393,15 @@
       editingId = id;
       titleInput.value = note.title;
       contentInput.value = note.content;
-      strokes = Array.isArray(note.strokes) ? JSON.parse(JSON.stringify(note.strokes)) : [];
+      if (Array.isArray(note.pages) && note.pages.length) {
+        pages = JSON.parse(JSON.stringify(note.pages));
+      } else {
+        pages = [{ strokes: Array.isArray(note.strokes) ? JSON.parse(JSON.stringify(note.strokes)) : [], paper: "blank" }];
+      }
+      activePageIndex = 0;
+      strokes = JSON.parse(JSON.stringify(pages[0].strokes || []));
+      paperStyle.value = pages[0].paper || "blank";
+      updatePageControls();
       redrawCanvas();
       saveButton.textContent = "Update note";
       cancelButton.hidden = false;
@@ -373,8 +460,11 @@
 
         const handwriting = document.createElement("div");
         handwriting.className = "note-meta";
-        handwriting.textContent = note.strokes && note.strokes.length
-          ? "✍ Includes handwriting" : "";
+        const savedPages = Array.isArray(note.pages) ? note.pages : [];
+        const hasInk = savedPages.some(page => page.strokes && page.strokes.length) ||
+          (note.strokes && note.strokes.length);
+        handwriting.textContent = hasInk
+          ? "✍ Includes handwriting · " + (savedPages.length || 1) + " page(s)" : "";
 
         const meta = document.createElement("div");
         meta.className = "note-meta";
@@ -399,11 +489,14 @@
       event.preventDefault();
       const title = titleInput.value.trim();
       const content = contentInput.value.trim();
-      if (!title || (!content && strokes.length === 0)) {
+      saveCurrentPage();
+      const hasInk = pages.some(page => page.strokes && page.strokes.length);
+      if (!title || (!content && !hasInk)) {
         status.textContent = "Add a title and either typed text or handwriting.";
         return;
       }
 
+      const savedPages = JSON.parse(JSON.stringify(pages));
       const now = new Date().toISOString();
       if (editingId) {
         const note = notes.find(item => item.id === editingId);
@@ -411,6 +504,7 @@
           note.title = title;
           note.content = content;
           note.strokes = JSON.parse(JSON.stringify(strokes));
+          note.pages = savedPages;
           note.updatedAt = now;
         }
       } else {
@@ -421,6 +515,7 @@
           title,
           content,
           strokes: JSON.parse(JSON.stringify(strokes)),
+          pages: savedPages,
           updatedAt: now
         });
       }
@@ -436,6 +531,7 @@
     });
 
     searchInput.addEventListener("input", renderNotes);
+    updatePageControls();
     renderNotes();
   </script>
 </body>
