@@ -111,6 +111,7 @@
           <div class="drawing-tools" aria-label="Drawing tools">
             <button class="secondary active" id="penTool" type="button">Pen</button>
             <button class="secondary" id="eraserTool" type="button">Eraser</button>
+            <button class="secondary" id="highlighterTool" type="button">Highlighter</button>
             <label for="penColor">Color</label>
             <input id="penColor" type="color" value="#202238" aria-label="Pen color">
             <label for="penSize">Size</label>
@@ -165,6 +166,7 @@
     const ctx = canvas.getContext("2d");
     const penTool = document.getElementById("penTool");
     const eraserTool = document.getElementById("eraserTool");
+    const highlighterTool = document.getElementById("highlighterTool");
     const penColor = document.getElementById("penColor");
     const penSize = document.getElementById("penSize");
     const undoStroke = document.getElementById("undoStroke");
@@ -259,6 +261,7 @@
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
+      ctx.globalAlpha = stroke.tool === "highlighter" ? 0.32 : 1;
       ctx.strokeStyle = stroke.color || "#202238";
       for (let i = 1; i < stroke.points.length; i++) {
         const a = stroke.points[i - 1];
@@ -266,7 +269,9 @@
         const pressure = b.pressure > 0 ? b.pressure : 0.5;
         ctx.lineWidth = stroke.tool === "eraser"
           ? Math.max(12, stroke.size * 5)
-          : Math.max(1, stroke.size * (0.35 + pressure * 1.3));
+          : stroke.tool === "highlighter"
+            ? Math.max(8, stroke.size * 4)
+            : Math.max(1, stroke.size * (0.35 + pressure * 1.3));
         ctx.beginPath();
         ctx.moveTo(a.x * rect.width, a.y * rect.height);
         ctx.lineTo(b.x * rect.width, b.y * rect.height);
@@ -276,7 +281,9 @@
         const p = stroke.points[0];
         ctx.fillStyle = stroke.color || "#202238";
         ctx.beginPath();
-        ctx.arc(p.x * rect.width, p.y * rect.height, Math.max(1, stroke.size * 0.5), 0, Math.PI * 2);
+        const dotSize = stroke.tool === "eraser" ? Math.max(6, stroke.size * 2.5)
+          : stroke.tool === "highlighter" ? Math.max(4, stroke.size * 2) : Math.max(1, stroke.size * 0.5);
+        ctx.arc(p.x * rect.width, p.y * rect.height, dotSize, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -286,6 +293,7 @@
       currentTool = tool;
       penTool.classList.toggle("active", tool === "pen");
       eraserTool.classList.toggle("active", tool === "eraser");
+      highlighterTool.classList.toggle("active", tool === "highlighter");
     }
 
     function canvasPoint(event) {
@@ -348,6 +356,7 @@
 
     penTool.addEventListener("click", () => setTool("pen"));
     eraserTool.addEventListener("click", () => setTool("eraser"));
+    highlighterTool.addEventListener("click", () => setTool("highlighter"));
     undoStroke.addEventListener("click", () => {
       strokes.pop();
       redrawCanvas();
