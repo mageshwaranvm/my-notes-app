@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f7fb">
+  <title>My Notes</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202238;
+      --muted: #74778b;
+      --accent: #635bdb;
+      --accent-dark: #5048c5;
+      --surface: #ffffff;
+      --line: #e8e8f0;
+      --bg: #f7f7fb;
+      --danger: #c83e55;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px 16px 48px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .app { width: min(760px, 100%); margin: 0 auto; }
+    header { margin: 12px 0 26px; }
+    .eyebrow { color: var(--accent); font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 7px 0 5px; font-size: clamp(30px, 7vw, 42px); letter-spacing: -.04em; }
+    .subtitle { margin: 0; color: var(--muted); line-height: 1.5; }
+    .panel, .note-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 8px 28px rgba(30, 31, 65, .045);
+    }
+    .panel { padding: 20px; margin-bottom: 18px; }
+    label { display: block; margin: 0 0 7px; font-size: 13px; font-weight: 700; }
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 13px 14px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99, 91, 219, .12); }
+    textarea { min-height: 125px; resize: vertical; line-height: 1.55; }
+    .field { margin-bottom: 14px; }
+    button { border: 0; border-radius: 10px; padding: 11px 16px; font: inherit; font-weight: 700; cursor: pointer; }
+    button:focus-visible { outline: 3px solid rgba(99, 91, 219, .35); outline-offset: 2px; }
+    .primary { background: var(--accent); color: white; }
+    .primary:hover { background: var(--accent-dark); }
+    .secondary { background: #f0efff; color: var(--accent-dark); }
+    .delete { background: #fff0f1; color: var(--danger); }
+    .form-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 2px 13px; }
+    .toolbar h2 { margin: 0; font-size: 18px; }
+    .search { margin-bottom: 14px; }
+    .notes { display: grid; gap: 12px; }
+    .note-card { padding: 18px; overflow-wrap: anywhere; }
+    .note-card h3 { margin: 0 0 8px; font-size: 17px; }
+    .note-card p { margin: 0 0 14px; color: #55596e; white-space: pre-wrap; line-height: 1.55; }
+    .note-meta { color: var(--muted); font-size: 12px; margin-bottom: 13px; }
+    .note-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .note-actions button { padding: 8px 12px; font-size: 13px; }
+    .empty { padding: 30px 18px; text-align: center; color: var(--muted); border: 1px dashed #d8d8e5; border-radius: 16px; }
+    .status { min-height: 20px; margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+    footer { margin-top: 22px; color: var(--muted); text-align: center; font-size: 12px; }
+    @media (min-width: 620px) { .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="eyebrow">A little space for your thoughts</div>
+      <h1>My Notes</h1>
+      <p class="subtitle">Capture ideas, keep reminders, and find them whenever you need.</p>
+    </header>
+
+    <section class="panel" aria-label="Note editor">
+      <form id="noteForm">
+        <div class="field">
+          <label for="noteTitle">Title</label>
+          <input id="noteTitle" maxlength="100" placeholder="Give your note a title" required>
+        </div>
+        <div class="field">
+          <label for="noteContent">Your note</label>
+          <textarea id="noteContent" maxlength="10000" placeholder="Start writing..." required></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="primary" id="saveButton" type="submit">Save note</button>
+          <button class="secondary" id="cancelButton" type="button" hidden>Cancel edit</button>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <div class="toolbar">
+      <h2>Your notes <span id="noteCount">(0)</span></h2>
+    </div>
+    <label class="search" for="searchInput">Search notes</label>
+    <input id="searchInput" class="search" type="search" placeholder="Search by title or note text...">
+    <section class="notes" id="notesList" aria-live="polite"></section>
+    <footer>Your notes are currently saved in this browser on this device.</footer>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "my-notes-app-v1";
+    const form = document.getElementById("noteForm");
+    const titleInput = document.getElementById("noteTitle");
+    const contentInput = document.getElementById("noteContent");
+    const searchInput = document.getElementById("searchInput");
+    const notesList = document.getElementById("notesList");
+    const noteCount = document.getElementById("noteCount");
+    const saveButton = document.getElementById("saveButton");
+    const cancelButton = document.getElementById("cancelButton");
+    const status = document.getElementById("status");
+
+    let notes = loadNotes();
+    let editingId = null;
+
+    function loadNotes() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return Array.isArray(saved) ? saved.filter(note =>
+          note && typeof note.id === "string" &&
+          typeof note.title === "string" &&
+          typeof note.content === "string"
+        ) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function persistNotes() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+        status.textContent = "Saved on this device.";
+      } catch {
+        status.textContent = "Could not save. Your browser storage may be full or unavailable.";
+      }
+    }
+
+    function resetForm() {
+      form.reset();
+      editingId = null;
+      saveButton.textContent = "Save note";
+      cancelButton.hidden = true;
+    }
+
+    function startEdit(id) {
+      const note = notes.find(item => item.id === id);
+      if (!note) return;
+      editingId = id;
+      titleInput.value = note.title;
+      contentInput.value = note.content;
+      saveButton.textContent = "Update note";
+      cancelButton.hidden = false;
+      titleInput.focus();
+      status.textContent = "Editing note.";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function removeNote(id) {
+      const note = notes.find(item => item.id === id);
+      if (!note || !window.confirm("Delete this note?")) return;
+      notes = notes.filter(item => item.id !== id);
+      if (editingId === id) resetForm();
+      persistNotes();
+      renderNotes();
+    }
+
+    function makeButton(label, className, action) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = className;
+      button.textContent = label;
+      button.addEventListener("click", action);
+      return button;
+    }
+
+    function renderNotes() {
+      const query = searchInput.value.trim().toLowerCase();
+      const filtered = notes.filter(note =>
+        note.title.toLowerCase().includes(query) ||
+        note.content.toLowerCase().includes(query)
+      );
+
+      noteCount.textContent = "(" + notes.length + ")";
+      notesList.replaceChildren();
+
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = notes.length === 0
+          ? "No notes yet. Write your first note above."
+          : "No notes match your search.";
+        notesList.append(empty);
+        return;
+      }
+
+      filtered.forEach(note => {
+        const card = document.createElement("article");
+        card.className = "note-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = note.title;
+
+        const body = document.createElement("p");
+        body.textContent = note.content;
+
+        const meta = document.createElement("div");
+        meta.className = "note-meta";
+        meta.textContent = "Updated " + new Date(note.updatedAt).toLocaleString();
+
+        const actions = document.createElement("div");
+        actions.className = "note-actions";
+        actions.append(
+          makeButton("Edit", "secondary", () => startEdit(note.id)),
+          makeButton("Delete", "delete", () => removeNote(note.id))
+        );
+
+        card.append(heading, body, meta, actions);
+        notesList.append(card);
+      });
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const title = titleInput.value.trim();
+      const content = contentInput.value.trim();
+      if (!title || !content) {
+        status.textContent = "Please enter a title and note.";
+        return;
+      }
+
+      const now = new Date().toISOString();
+      if (editingId) {
+        const note = notes.find(item => item.id === editingId);
+        if (note) {
+          note.title = title;
+          note.content = content;
+          note.updatedAt = now;
+        }
+      } else {
+        notes.unshift({
+          id: (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : String(Date.now()) + Math.random().toString(16).slice(2),
+          title,
+          content,
+          updatedAt: now
+        });
+      }
+
+      persistNotes();
+      resetForm();
+      renderNotes();
+    });
+
+    cancelButton.addEventListener("click", () => {
+      resetForm();
+      status.textContent = "Edit cancelled.";
+    });
+
+    searchInput.addEventListener("input", renderNotes);
+    renderNotes();
+  </script>
+</body>
+</html>
