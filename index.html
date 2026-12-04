@@ -441,12 +441,14 @@
       return folder || "General";
     }
 
-    function parseChecklist(value) {
+    function parseChecklist(value, existing = []) {
+      const previous = new Map((Array.isArray(existing) ? existing : [])
+        .map(item => [String(item.text || "").trim().toLowerCase(), Boolean(item.done)]));
       return String(value || "").split(/\r?\n/)
         .map(line => line.trim())
         .filter(Boolean)
         .slice(0, 100)
-        .map(text => ({ text: text.slice(0, 240), done: false }));
+        .map(text => ({ text: text.slice(0, 240), done: previous.get(text.toLowerCase()) || false }));
     }
 
     function refreshFolderOptions() {
@@ -853,7 +855,8 @@
       const title = titleInput.value.trim();
       const content = contentInput.value.trim();
       const folder = normalizedFolder(folderInput.value);
-      const checklist = parseChecklist(checklistInput.value);
+      const existingChecklist = editingId ? (notes.find(item => item.id === editingId)?.checklist || []) : [];
+      const checklist = parseChecklist(checklistInput.value, existingChecklist);
       saveCurrentPage();
       const hasInk = pages.some(page => page.strokes && page.strokes.length);
       if (!title || (!content && !hasInk)) {
