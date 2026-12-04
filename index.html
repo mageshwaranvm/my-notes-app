@@ -247,6 +247,73 @@
     .app > .organisation-tools { order:5; margin:0 0 14px; }
     .app > .notes { order:6; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
     .app > footer { order:9; }
+    /* Sidebar navigation and responsive page layout */
+    .app { display:grid; grid-template-columns:248px minmax(0,1fr); grid-template-areas:
+      "sidebar hero" "sidebar dashboard" "sidebar toolbar" "sidebar searchlabel"
+      "sidebar search" "sidebar filters" "sidebar notes" "sidebar cloud" "sidebar footer";
+      column-gap:24px; align-items:start; }
+    .sidebar { grid-area:sidebar; grid-row:1 / span 9; position:sticky; top:18px; align-self:start;
+      display:flex; flex-direction:column; min-width:0; height:calc(100dvh - 36px); min-height:540px;
+      padding:20px 14px; border:1px solid #e9e6f3; border-radius:22px; background:#fff;
+      box-shadow:0 10px 30px rgba(42,39,92,.07); }
+    .sidebar-brand { display:flex; align-items:center; gap:11px; padding:3px 5px 22px; }
+    .brand-mark { display:grid; place-items:center; width:40px;height:40px; border-radius:13px;
+      color:#fff; font-size:21px; background:linear-gradient(135deg,#665bd8,#2da99d); }
+    .sidebar-brand strong { display:block; font-size:17px; letter-spacing:-.03em; }
+    .sidebar-brand small { display:block; margin-top:3px; color:#9995ae; font-size:9px; font-weight:800; letter-spacing:.12em; }
+    .sidebar-new { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; padding:13px; border-radius:12px; }
+    .sidebar-new span { font-size:19px; line-height:1; }
+    .sidebar-section-label { margin:25px 9px 9px; color:#9b97ad; font-size:10px; font-weight:800; letter-spacing:.13em; }
+    .sidebar-nav,.sidebar-folder-list { display:grid; gap:5px; }
+    .sidebar-link { display:flex; align-items:center; gap:12px; width:100%; padding:11px 12px; border-radius:11px;
+      color:#5b5872; background:transparent; text-align:left; font-size:13px; font-weight:650; }
+    .sidebar-link > span { display:grid; place-items:center; width:21px; color:#8179c8; font-size:17px; }
+    .sidebar-link.active { color:#5148bd; background:#f0eeff; }
+    .sidebar-link.active > span { color:#5148bd; }
+    .sidebar-folder-label { margin-top:25px; }
+    .sidebar-folder-list { overflow-y:auto; min-height:0; padding-right:3px; }
+    .sidebar-folder-list .sidebar-link { padding:9px 12px; font-weight:550; }
+    .sidebar-bottom { margin-top:auto; padding-top:14px; border-top:1px solid #f0eef6; }
+    .sidebar-bottom small { display:block; padding:9px 10px 0; color:#a09caf; font-size:10px; line-height:1.45; }
+    .app > header { grid-area:hero; }
+    .app > .dashboard { grid-area:dashboard; }
+    .app > .toolbar { grid-area:toolbar; }
+    .app > label.search { grid-area:searchlabel; }
+    .app > input.search { grid-area:search; }
+    .app > .organisation-tools { grid-area:filters; }
+    .app > .notes { grid-area:notes; }
+    .app > .auth-panel { grid-area:cloud; }
+    .app > footer { grid-area:footer; }
+    .zoom-tools { display:flex; align-items:center; justify-content:flex-end; gap:8px; margin:12px 0 9px; }
+    .zoom-tools button { min-width:38px; padding:8px 11px; font-size:13px; }
+    .zoom-label { margin-right:auto; color:#8c89a0; font-size:10px; font-weight:800; letter-spacing:.12em; }
+    #zoomIndicator { min-width:48px; color:#5148bd; text-align:center; font-size:12px; font-weight:800; font-variant-numeric:tabular-nums; }
+    .canvas-wrap { width:100%; max-height:68vh; overflow:auto; overscroll-behavior:contain;
+      -webkit-overflow-scrolling:touch; padding:16px; border:1px solid #e3e1ed; border-radius:16px;
+      background:#ececf3; touch-action:pan-x pan-y; }
+    #drawingCanvas { display:block; width:100%; height:auto; max-width:none; aspect-ratio:auto;
+      border:1px solid #e5e3ed; border-radius:3px; background:#fff; box-shadow:0 5px 18px rgba(31,29,66,.12);
+      touch-action:pan-x pan-y; cursor:crosshair; }
+    .canvas-hint { margin-top:10px; padding:0 2px; }
+    .drawing-tools { padding:10px; border:1px solid #ebe8f4; border-radius:13px; background:#faf9fd; }
+    .page-tools { padding:10px; border:1px solid #ebe8f4; border-radius:13px; background:#faf9fd; }
+    @media(max-width:820px) {
+      .app { grid-template-columns:minmax(0,1fr); grid-template-areas:"sidebar" "hero" "dashboard" "toolbar" "searchlabel" "search" "filters" "notes" "cloud" "footer"; column-gap:0; }
+      .sidebar { grid-area:sidebar; grid-row:auto; position:static; height:auto; min-height:0; margin-bottom:16px; padding:14px; }
+      .sidebar-brand { padding-bottom:12px; }
+      .sidebar-new { width:auto; align-self:stretch; }
+      .sidebar-section-label { margin-top:14px; }
+      .sidebar-nav { display:flex; flex-wrap:wrap; }
+      .sidebar-nav .sidebar-link { flex:1 1 110px; justify-content:center; }
+      .sidebar-folder-list { display:flex; flex-wrap:wrap; max-height:100px; overflow-y:auto; }
+      .sidebar-folder-list .sidebar-link { width:auto; }
+      .sidebar-bottom { margin-top:12px; }
+    }
+    @media(max-width:520px) {
+      .zoom-tools { flex-wrap:wrap; }
+      .zoom-label { flex-basis:100%; }
+      .canvas-wrap { max-height:62vh; padding:9px; }
+    }
     .note-card { padding:18px; border-radius:17px; }
     .note-card:nth-child(3n+2) { background:#f6f3ff; }
     .note-card:nth-child(3n) { background:#f0faf7; }
@@ -277,6 +344,22 @@
 </head>
 <body>
   <main class="app">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-brand"><span class="brand-mark">✦</span><div><strong>My Notes</strong><small>PERSONAL WORKSPACE</small></div></div>
+      <button class="sidebar-new primary" id="sidebarNewNote" type="button"><span>＋</span> New note</button>
+      <div class="sidebar-section-label">WORKSPACE</div>
+      <nav class="sidebar-nav" aria-label="Note views">
+        <button type="button" class="sidebar-link active" data-sidebar-view="all"><span>▤</span> All notes</button>
+        <button type="button" class="sidebar-link" data-sidebar-view="pinned"><span>⌑</span> Pinned</button>
+        <button type="button" class="sidebar-link" data-sidebar-view="favorites"><span>♡</span> Favourites</button>
+      </nav>
+      <div class="sidebar-section-label sidebar-folder-label">YOUR FOLDERS</div>
+      <div id="sidebarFolders" class="sidebar-folder-list"></div>
+      <div class="sidebar-bottom">
+        <button type="button" class="sidebar-link" id="sidebarCloud"><span>☁</span> Cloud sync</button>
+        <small>Your notes stay saved on this device.</small>
+      </div>
+    </aside>
     <header>
       <div class="eyebrow">A little space for your thoughts</div>
       <h1>My Notes</h1>
@@ -388,7 +471,14 @@
               <option value="grid">Grid</option>
             </select>
           </div>
-          <div class="canvas-wrap"><canvas id="drawingCanvas" aria-label="Handwriting area"></canvas></div>
+          <div class="zoom-tools" aria-label="Handwriting zoom controls">
+            <span class="zoom-label">PAGE ZOOM</span>
+            <button class="secondary" id="zoomOut" type="button" aria-label="Zoom out">−</button>
+            <span id="zoomIndicator" aria-live="polite">100%</span>
+            <button class="secondary" id="zoomIn" type="button" aria-label="Zoom in">＋</button>
+            <button class="secondary" id="zoomReset" type="button">Fit page</button>
+          </div>
+          <div class="canvas-wrap" id="canvasViewport"><canvas id="drawingCanvas" aria-label="Handwriting area"></canvas></div>
           <p class="canvas-hint">Write with your Focus Pen Pro. Touch input is ignored to help prevent accidental palm marks. Pressure sensitivity works when your browser reports stylus pressure.</p>
         </div>
         <div class="form-actions">
@@ -429,6 +519,8 @@
     const cancelButton = document.getElementById("cancelButton");
     const status = document.getElementById("status");
     const canvas = document.getElementById("drawingCanvas");
+    const canvasWrap = document.getElementById("canvasViewport");
+    const zoomIndicator = document.getElementById("zoomIndicator");
     const ctx = canvas.getContext("2d");
     const penTool = document.getElementById("penTool");
     const eraserTool = document.getElementById("eraserTool");
@@ -451,6 +543,7 @@
     let activePointerId = null;
     let pages = [{ strokes: [], paper: "blank" }];
     let activePageIndex = 0;
+    let canvasZoom = 1;
 
     function saveCurrentPage() {
       pages[activePageIndex] = { strokes: JSON.parse(JSON.stringify(strokes)), paper: paperStyle.value };
@@ -487,6 +580,12 @@
     }
 
     function resizeCanvas() {
+      const baseWidth = Math.max(0, canvasWrap.clientWidth - 32);
+      if (!baseWidth) return;
+      const cssWidth = baseWidth * canvasZoom;
+      const cssHeight = cssWidth * (297 / 210);
+      canvas.style.width = cssWidth + "px";
+      canvas.style.height = cssHeight + "px";
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const ratio = Math.max(1, window.devicePixelRatio || 1);
@@ -495,6 +594,16 @@
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       redrawCanvas();
     }
+
+    function setCanvasZoom(nextZoom) {
+      canvasZoom = Math.max(0.5, Math.min(2.5, Math.round(nextZoom * 100) / 100));
+      zoomIndicator.textContent = Math.round(canvasZoom * 100) + "%";
+      resizeCanvas();
+    }
+
+    document.getElementById("zoomOut").addEventListener("click", () => setCanvasZoom(canvasZoom - 0.25));
+    document.getElementById("zoomIn").addEventListener("click", () => setCanvasZoom(canvasZoom + 0.25));
+    document.getElementById("zoomReset").addEventListener("click", () => setCanvasZoom(1));
 
     function redrawCanvas() {
       const rect = canvas.getBoundingClientRect();
@@ -635,7 +744,7 @@
     });
 
     const canvasObserver = new ResizeObserver(resizeCanvas);
-    canvasObserver.observe(canvas);
+    canvasObserver.observe(canvasWrap);
     window.addEventListener("resize", resizeCanvas);
     resizeCanvas();
 
@@ -735,11 +844,18 @@
       document.getElementById("statFolders").textContent = folders.length || 1;
       const host = document.getElementById("dashboardFolders");
       host.replaceChildren();
+      const sidebarHost = document.getElementById("sidebarFolders");
+      sidebarHost.replaceChildren();
       const all = document.createElement("button");
       all.type = "button"; all.className = "folder-chip" + (folderFilter.value === "all" ? " active" : "");
       all.textContent = "✦ All folders";
       all.addEventListener("click", () => { folderFilter.value = "all"; renderNotes(); });
       host.append(all);
+      const sideAll = document.createElement("button");
+      sideAll.type = "button"; sideAll.className = "sidebar-link" + (folderFilter.value === "all" ? " active" : "");
+      sideAll.innerHTML = "<span>▰</span> All folders";
+      sideAll.addEventListener("click", () => { folderFilter.value = "all"; viewFilter.value = "all"; renderNotes(); });
+      sidebarHost.append(sideAll);
       (folders.length ? folders : ["General"]).forEach(folder => {
         const chip = document.createElement("button");
         chip.type = "button";
@@ -747,9 +863,29 @@
         chip.textContent = "▰ " + folder;
         chip.addEventListener("click", () => { folderFilter.value = folder; viewFilter.value = "all"; renderNotes(); });
         host.append(chip);
+        const sideFolder = document.createElement("button");
+        sideFolder.type = "button";
+        sideFolder.className = "sidebar-link" + (folderFilter.value === folder ? " active" : "");
+        sideFolder.innerHTML = "<span>▱</span> " + folder.replace(/[&<>"]/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[char]));
+        sideFolder.addEventListener("click", () => { folderFilter.value = folder; viewFilter.value = "all"; renderNotes(); });
+        sidebarHost.append(sideFolder);
+      });
+      document.querySelectorAll("[data-sidebar-view]").forEach(button => {
+        button.classList.toggle("active", button.dataset.sidebarView === viewFilter.value && folderFilter.value === "all");
       });
     }
 
+    document.getElementById("sidebarNewNote").addEventListener("click", () => openEditor(true));
+    document.getElementById("sidebarCloud").addEventListener("click", () => {
+      document.querySelector(".auth-panel").scrollIntoView({behavior:"smooth",block:"center"});
+    });
+    document.querySelectorAll("[data-sidebar-view]").forEach(button => {
+      button.addEventListener("click", () => {
+        viewFilter.value = button.dataset.sidebarView;
+        folderFilter.value = "all";
+        renderNotes();
+      });
+    });
     document.getElementById("dashboardNewNote").addEventListener("click", () => openEditor(true));
     document.getElementById("toolbarNewNote").addEventListener("click", () => openEditor(true));
     document.getElementById("editorClose").addEventListener("click", () => { resetForm(); });
