@@ -197,7 +197,83 @@
       .app > .toolbar { margin: 8px 2px 12px; }
     }
 
-  </style>
+  
+    /* Full dashboard structure and modal note workspace */
+    body { padding: 24px 20px 48px; background: #f4f3fa; }
+    .app { width: min(1160px,100%); display:flex; flex-direction:column; gap:0; }
+    .app > header { margin:0 0 22px; padding:0 2px; }
+    .app > header .eyebrow { color:#7166d9; }
+    .app > header h1 { font-size:30px; margin:0; letter-spacing:-.04em; }
+    .app > header .subtitle { font-size:13px; }
+    .dashboard { display:grid; gap:18px; margin-bottom:30px; }
+    .dashboard-welcome { position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:20px; min-height:190px; padding:30px 34px; border-radius:25px; color:#fff; background:linear-gradient(112deg,#554bc6 0%,#7863d7 58%,#32a99d 100%); box-shadow:0 16px 38px rgba(73,65,159,.18); }
+    .dashboard-welcome > div:first-child { position:relative; z-index:1; }
+    .dashboard-welcome .eyebrow { color:rgba(255,255,255,.78); }
+    .dashboard-welcome h2 { margin:8px 0; font-size:clamp(26px,4vw,38px); letter-spacing:-.04em; }
+    .dashboard-welcome p { margin:0; max-width:490px; color:rgba(255,255,255,.84); line-height:1.5; }
+    .dashboard-create { position:relative; z-index:2; flex:0 0 auto; padding:14px 19px; border-radius:13px; color:#5148bd; background:#fff; box-shadow:0 8px 20px rgba(31,28,92,.13); }
+    .dashboard-create span { font-size:18px; margin-right:5px; }
+    .welcome-orbit { position:absolute; border:1px solid rgba(255,255,255,.14); border-radius:50%; pointer-events:none; }
+    .orbit-one { width:260px;height:260px;right:100px;top:-150px; }
+    .orbit-two { width:360px;height:360px;right:-65px;bottom:-280px; }
+    .dashboard-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
+    .stat-card { display:flex; align-items:center; gap:13px; padding:17px; border:1px solid #ebe8f4; border-radius:17px; background:#fff; box-shadow:0 6px 20px rgba(43,39,87,.035); }
+    .stat-icon { display:grid; place-items:center; width:43px;height:43px; flex:0 0 auto; border-radius:14px; font-size:21px; }
+    .stat-card strong { display:block; font-size:24px; line-height:1.1; color:#292746; }
+    .stat-card div span { display:block; margin-top:4px; color:#77758c; font-size:12px; }
+    .stat-total .stat-icon {background:#efedff;color:#6258ce}.stat-pinned .stat-icon{background:#fff3df;color:#c1842d}.stat-favorite .stat-icon{background:#ffedf2;color:#d65f83}.stat-folders .stat-icon{background:#e8f8f4;color:#319b87}
+    .dashboard-lower { display:grid; grid-template-columns:1.15fr .85fr; gap:16px; }
+    .folder-panel,.quick-panel { padding:20px; border:1px solid #ebe8f4; border-radius:19px; background:#fff; }
+    .section-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+    .section-heading .eyebrow { color:#8279c9; }
+    .section-heading h3 { margin:3px 0 0; font-size:18px; }
+    .section-mark { color:#8c83dc; font-size:22px; }
+    .folder-shortcuts { display:flex; flex-wrap:wrap; gap:9px; }
+    .folder-chip { padding:9px 13px; border:1px solid #e8e4f6; border-radius:12px; color:#514a8e; background:#f7f5ff; font-size:13px; }
+    .folder-chip.active { color:#fff; border-color:#655bd1; background:#655bd1; }
+    .folder-note { margin:13px 0 0; color:#9290a2; font-size:12px; }
+    .quick-panel { display:grid; align-content:start; }
+    .quick-link { display:flex; align-items:center; gap:11px; width:100%; padding:11px 4px; text-align:left; color:#45425f; background:transparent; border-bottom:1px solid #f0eef6; }
+    .quick-link:last-child { border-bottom:0; }
+    .quick-symbol { display:grid; place-items:center; width:32px;height:32px; border-radius:10px; background:#f1efff; color:#655bd1; font-size:17px; }
+    .quick-arrow { margin-left:auto; color:#9a96b1; }
+    .app > .auth-panel { order:8; width:100%; padding:16px 19px; border-radius:17px; background:#fff; }
+    .auth-panel > .subtitle { font-size:13px; }
+    .app > .toolbar { order:2; display:flex; align-items:end; justify-content:space-between; gap:14px; margin:0 0 12px; }
+    .toolbar h2 { margin:3px 0 0; font-size:23px; letter-spacing:-.03em; }
+    .toolbar-create { flex:0 0 auto; }
+    .app > label.search { order:3; margin:0 0 7px; }
+    .app > input.search { order:4; margin:0 0 12px; }
+    .app > .organisation-tools { order:5; margin:0 0 14px; }
+    .app > .notes { order:6; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+    .app > footer { order:9; }
+    .note-card { padding:18px; border-radius:17px; }
+    .note-card:nth-child(3n+2) { background:#f6f3ff; }
+    .note-card:nth-child(3n) { background:#f0faf7; }
+    .editor-panel[hidden] { display:none !important; }
+    .editor-panel:not([hidden]) { position:fixed; z-index:1001; inset:18px; width:min(920px,calc(100vw - 36px)); max-height:calc(100dvh - 36px); overflow-y:auto; margin:0 auto; padding:22px; border:1px solid #ded9f1; border-radius:22px; background:#fff; box-shadow:0 25px 90px rgba(24,20,67,.28); }
+    body.editor-open::after { content:""; position:fixed; z-index:1000; inset:0; background:rgba(26,23,59,.55); backdrop-filter:blur(4px); }
+    .editor-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #efedf6; }
+    .editor-heading h2 { margin:3px 0 0; font-size:23px; }
+    .editor-heading .eyebrow { color:#8279c9; }
+    .editor-panel .drawing-label { margin-top:18px; }
+    @media(max-width:850px) { .app > .notes { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:620px) {
+      body { padding:16px 13px 32px; }
+      .dashboard-welcome { align-items:flex-start; flex-direction:column; padding:24px 22px; }
+      .dashboard-create { align-self:flex-start; }
+      .dashboard-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+      .stat-card { padding:13px; gap:9px; }
+      .stat-icon { width:37px;height:37px; }
+      .dashboard-lower { grid-template-columns:1fr; }
+      .app > .notes { grid-template-columns:1fr; }
+      .app > .toolbar { align-items:center; }
+      .toolbar h2 { font-size:20px; }
+      .toolbar-create { padding:10px 12px; font-size:13px; }
+      .editor-panel:not([hidden]) { inset:8px; width:calc(100vw - 16px); max-height:calc(100dvh - 16px); padding:16px; }
+    }
+
+</style>
 </head>
 <body>
   <main class="app">
@@ -206,6 +282,38 @@
       <h1>My Notes</h1>
       <p class="subtitle">Capture ideas, keep reminders, and find them whenever you need.</p>
     </header>
+
+
+    <section class="dashboard" aria-label="Notes dashboard">
+      <div class="dashboard-welcome">
+        <div>
+          <div class="eyebrow">YOUR PERSONAL SPACE</div>
+          <h2>Good ideas start here.</h2>
+          <p>Keep your thoughts, plans and handwritten pages in one place.</p>
+        </div>
+        <button class="dashboard-create" id="dashboardNewNote" type="button"><span aria-hidden="true">＋</span> Create a note</button>
+        <div class="welcome-orbit orbit-one"></div><div class="welcome-orbit orbit-two"></div>
+      </div>
+      <div class="dashboard-stats" aria-label="Note summary">
+        <article class="stat-card stat-total"><span class="stat-icon">▤</span><div><strong id="statTotal">0</strong><span>Total notes</span></div></article>
+        <article class="stat-card stat-pinned"><span class="stat-icon">⌑</span><div><strong id="statPinned">0</strong><span>Pinned</span></div></article>
+        <article class="stat-card stat-favorite"><span class="stat-icon">♡</span><div><strong id="statFavorites">0</strong><span>Favourites</span></div></article>
+        <article class="stat-card stat-folders"><span class="stat-icon">▰</span><div><strong id="statFolders">1</strong><span>Folders</span></div></article>
+      </div>
+      <div class="dashboard-lower">
+        <section class="folder-panel">
+          <div class="section-heading"><div><span class="eyebrow">KEEP IT TIDY</span><h3>Your folders</h3></div><span class="section-mark">✦</span></div>
+          <div id="dashboardFolders" class="folder-shortcuts"></div>
+          <p class="folder-note">Choose a folder to see the notes inside.</p>
+        </section>
+        <section class="quick-panel">
+          <div class="section-heading"><div><span class="eyebrow">JUMP RIGHT IN</span><h3>Quick views</h3></div><span class="section-mark">↗</span></div>
+          <button class="quick-link" type="button" data-dashboard-view="all"><span class="quick-symbol">▤</span><span>All notes</span><span class="quick-arrow">→</span></button>
+          <button class="quick-link" type="button" data-dashboard-view="pinned"><span class="quick-symbol">⌑</span><span>Pinned notes</span><span class="quick-arrow">→</span></button>
+          <button class="quick-link" type="button" data-dashboard-view="favorites"><span class="quick-symbol">♡</span><span>Favourites</span><span class="quick-arrow">→</span></button>
+        </section>
+      </div>
+    </section>
 
 
     <section class="panel auth-panel" aria-label="Cloud sync account">
@@ -234,7 +342,8 @@
       </div>
       <p class="status" id="cloudStatus" role="status" aria-live="polite">Not signed in. Notes remain saved on this device.</p>
     </section>
-\n    <section class="panel" aria-label="Note editor">
+\n    <section class="panel editor-panel" id="editorPanel" aria-label="Note editor" hidden>
+      <div class="editor-heading"><div><span class="eyebrow">NOTE WORKSPACE</span><h2 id="editorHeading">Create a note</h2></div><button class="secondary" id="editorClose" type="button" aria-label="Close editor">Close</button></div>
       <form id="noteForm">
         <div class="field">
           <label for="noteTitle">Title</label>
@@ -291,7 +400,8 @@
     </section>
 
     <div class="toolbar">
-      <h2>Your notes <span id="noteCount">(0)</span></h2>
+      <div><span class="eyebrow">YOUR COLLECTION</span><h2>Recent notes <span id="noteCount">(0)</span></h2></div>
+      <button class="primary toolbar-create" id="toolbarNewNote" type="button">＋ New note</button>
     </div>
     <label class="search" for="searchInput">Search notes</label>
     <input id="searchInput" class="search" type="search" placeholder="Search by title, note text, or task...">
@@ -597,6 +707,61 @@
       }
     }
 
+
+    function openEditor(isNew = true) {
+      if (isNew) resetForm();
+      const editor = document.getElementById("editorPanel");
+      editor.hidden = false;
+      document.body.classList.add("editor-open");
+      document.getElementById("editorHeading").textContent = editingId ? "Edit note" : "Create a note";
+      window.requestAnimationFrame(() => {
+        resizeCanvas();
+        redrawCanvas();
+        titleInput.focus();
+      });
+    }
+
+    function closeEditor() {
+      document.getElementById("editorPanel").hidden = true;
+      document.body.classList.remove("editor-open");
+    }
+
+    function renderDashboard() {
+      const folders = Array.from(new Set(notes.map(note => normalizedFolder(note.folder))))
+        .sort((a,b) => a.localeCompare(b));
+      document.getElementById("statTotal").textContent = notes.length;
+      document.getElementById("statPinned").textContent = notes.filter(note => note.isPinned).length;
+      document.getElementById("statFavorites").textContent = notes.filter(note => note.isFavorite).length;
+      document.getElementById("statFolders").textContent = folders.length || 1;
+      const host = document.getElementById("dashboardFolders");
+      host.replaceChildren();
+      const all = document.createElement("button");
+      all.type = "button"; all.className = "folder-chip" + (folderFilter.value === "all" ? " active" : "");
+      all.textContent = "✦ All folders";
+      all.addEventListener("click", () => { folderFilter.value = "all"; renderNotes(); });
+      host.append(all);
+      (folders.length ? folders : ["General"]).forEach(folder => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "folder-chip" + (folderFilter.value === folder ? " active" : "");
+        chip.textContent = "▰ " + folder;
+        chip.addEventListener("click", () => { folderFilter.value = folder; viewFilter.value = "all"; renderNotes(); });
+        host.append(chip);
+      });
+    }
+
+    document.getElementById("dashboardNewNote").addEventListener("click", () => openEditor(true));
+    document.getElementById("toolbarNewNote").addEventListener("click", () => openEditor(true));
+    document.getElementById("editorClose").addEventListener("click", () => { resetForm(); });
+    document.querySelectorAll("[data-dashboard-view]").forEach(button => {
+      button.addEventListener("click", () => {
+        viewFilter.value = button.dataset.dashboardView;
+        folderFilter.value = "all";
+        renderNotes();
+        document.querySelector(".toolbar").scrollIntoView({behavior:"smooth",block:"start"});
+      });
+    });
+
     function resetForm() {
       form.reset();
       editingId = null;
@@ -609,6 +774,7 @@
       setTool("pen");
       saveButton.textContent = "Save note";
       cancelButton.hidden = true;
+      closeEditor();
     }
 
     function startEdit(id) {
@@ -634,7 +800,7 @@
       cancelButton.hidden = false;
       titleInput.focus();
       status.textContent = "Editing note.";
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      openEditor(false);
     }
 
     function removeNote(id) {
@@ -840,6 +1006,7 @@
     }
 
     function renderNotes() {
+      renderDashboard();
       const query = searchInput.value.trim().toLowerCase();
       refreshFolderOptions();
       const folder = folderFilter.value;
