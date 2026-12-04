@@ -83,7 +83,7 @@
     .drawing-tools input[type="color"] { width: 42px; height: 38px; padding: 3px; }
     .drawing-tools input[type="range"] { width: 110px; padding: 0; }
     .canvas-wrap { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-    #drawingCanvas { display: block; width: 100%; height: 300px; touch-action: none; cursor: crosshair; }
+    #drawingCanvas { display: block; width: 100%; height: auto; aspect-ratio: 210 / 297; touch-action: none; cursor: crosshair; background: #fff; }
     .canvas-hint { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
     .drawing-label { margin-top: 18px; }
     .page-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin: 12px 0; }
@@ -441,27 +441,43 @@
     }
 
     function renderExportPage(page) {
+      // Render at approximately 220 DPI for an A4 portrait page.
       const exportCanvas = document.createElement("canvas");
-      exportCanvas.width = 1000;
-      exportCanvas.height = 1414;
-      const exportCtx = exportCanvas.getContext("2d");
+      exportCanvas.width = 1800;
+      exportCanvas.height = 2546;
+      const exportCtx = exportCanvas.getContext("2d", { alpha: false });
+      const scaleX = exportCanvas.width / 700;
+      const scaleY = exportCanvas.height / 990;
+
       exportCtx.fillStyle = "#fff";
       exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
 
       if (page.paper === "lined") {
         exportCtx.strokeStyle = "#dce5f5";
-        exportCtx.lineWidth = 2;
-        for (let y = 132; y < exportCanvas.height; y += 132) {
-          exportCtx.beginPath(); exportCtx.moveTo(0, y); exportCtx.lineTo(exportCanvas.width, y); exportCtx.stroke();
+        exportCtx.lineWidth = Math.max(1, scaleX * 0.65);
+        const spacing = 28 * scaleY;
+        for (let y = spacing; y < exportCanvas.height; y += spacing) {
+          exportCtx.beginPath();
+          exportCtx.moveTo(0, y);
+          exportCtx.lineTo(exportCanvas.width, y);
+          exportCtx.stroke();
         }
       } else if (page.paper === "grid") {
         exportCtx.strokeStyle = "#e5e7f2";
-        exportCtx.lineWidth = 1.5;
-        for (let x = 33; x < exportCanvas.width; x += 33) {
-          exportCtx.beginPath(); exportCtx.moveTo(x, 0); exportCtx.lineTo(x, exportCanvas.height); exportCtx.stroke();
+        exportCtx.lineWidth = Math.max(1, scaleX * 0.45);
+        const spacingX = 24 * scaleX;
+        const spacingY = 24 * scaleY;
+        for (let x = spacingX; x < exportCanvas.width; x += spacingX) {
+          exportCtx.beginPath();
+          exportCtx.moveTo(x, 0);
+          exportCtx.lineTo(x, exportCanvas.height);
+          exportCtx.stroke();
         }
-        for (let y = 113; y < exportCanvas.height; y += 113) {
-          exportCtx.beginPath(); exportCtx.moveTo(0, y); exportCtx.lineTo(exportCanvas.width, y); exportCtx.stroke();
+        for (let y = spacingY; y < exportCanvas.height; y += spacingY) {
+          exportCtx.beginPath();
+          exportCtx.moveTo(0, y);
+          exportCtx.lineTo(exportCanvas.width, y);
+          exportCtx.stroke();
         }
       }
 
@@ -473,32 +489,42 @@
         exportCtx.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
         exportCtx.globalAlpha = stroke.tool === "highlighter" ? 0.18 : 1;
         exportCtx.strokeStyle = stroke.color || "#202238";
+
         for (let i = 1; i < stroke.points.length; i++) {
           const a = stroke.points[i - 1];
           const b = stroke.points[i];
           const pressure = b.pressure > 0 ? b.pressure : 0.5;
-          exportCtx.lineWidth = stroke.tool === "eraser"
-            ? Math.max(30, stroke.size * 12.5)
+          const logicalWidth = stroke.tool === "eraser"
+            ? Math.max(12, stroke.size * 5)
             : stroke.tool === "highlighter"
-              ? Math.max(20, stroke.size * 10)
-              : Math.max(3, stroke.size * (0.35 + pressure * 1.3) * 3.5);
+              ? Math.max(8, stroke.size * 4)
+              : Math.max(1, stroke.size * (0.35 + pressure * 1.3));
+          exportCtx.lineWidth = logicalWidth * scaleX;
           exportCtx.beginPath();
           exportCtx.moveTo(a.x * exportCanvas.width, a.y * exportCanvas.height);
           exportCtx.lineTo(b.x * exportCanvas.width, b.y * exportCanvas.height);
           exportCtx.stroke();
         }
+
         if (stroke.points.length === 1) {
           const point = stroke.points[0];
-          const dotSize = stroke.tool === "eraser" ? Math.max(15, stroke.size * 6)
-            : stroke.tool === "highlighter" ? Math.max(10, stroke.size * 5)
-            : Math.max(3, stroke.size * 1.75);
+          const logicalRadius = stroke.tool === "eraser" ? Math.max(6, stroke.size * 2.5)
+            : stroke.tool === "highlighter" ? Math.max(4, stroke.size * 2)
+            : Math.max(1, stroke.size * 0.5);
           exportCtx.fillStyle = stroke.color || "#202238";
           exportCtx.beginPath();
-          exportCtx.arc(point.x * exportCanvas.width, point.y * exportCanvas.height, dotSize, 0, Math.PI * 2);
+          exportCtx.arc(
+            point.x * exportCanvas.width,
+            point.y * exportCanvas.height,
+            logicalRadius * scaleX,
+            0,
+            Math.PI * 2
+          );
           exportCtx.fill();
         }
         exportCtx.restore();
       });
+
       return exportCanvas.toDataURL("image/png");
     }
 
@@ -512,33 +538,83 @@
       const notePages = Array.isArray(note.pages) && note.pages.length
         ? note.pages
         : [{ strokes: Array.isArray(note.strokes) ? note.strokes : [], paper: "blank" }];
-      const pageMarkup = notePages.map((page, index) => {
-        const imageUrl = renderExportPage(page);
-        const intro = index === 0 && note.content
-          ? '<p class="typed-note">' + escapeHtml(note.content).replace(/\n/g, "<br>") + '</p>'
-          : "";
-        return '<section class="pdf-page"><h1>' + escapeHtml(note.title) + '</h1>' +
-          intro + '<img class="handwriting" src="' + imageUrl + '" alt="Handwriting page ' + (index + 1) + '">' +
-          '<div class="page-number">Page ' + (index + 1) + ' of ' + notePages.length + '</div></section>';
-      }).join("");
+      const hasHandwriting = notePages.some(page => page.strokes && page.strokes.length);
+      const pdfPages = [];
+
+      // Keep typed text selectable and readable instead of squeezing it into the handwriting image.
+      if (note.content && note.content.trim()) {
+        pdfPages.push(
+          '<section class="pdf-page text-page">' +
+            '<div class="text-page-content">' +
+              '<div class="document-label">MY NOTES</div>' +
+              '<h1>' + escapeHtml(note.title) + '</h1>' +
+              '<div class="typed-note">' + escapeHtml(note.content).replace(/\n/g, "<br>") + '</div>' +
+            '</div>' +
+            '<div class="page-number">Page 1</div>' +
+          '</section>'
+        );
+      }
+
+      if (hasHandwriting || !note.content) {
+        notePages.forEach((page, index) => {
+          const imageUrl = renderExportPage(page);
+          const pageNumber = pdfPages.length + 1;
+          pdfPages.push(
+            '<section class="pdf-page handwriting-page">' +
+              '<h1>' + escapeHtml(note.title) + '</h1>' +
+              '<img class="handwriting" src="' + imageUrl + '" alt="Handwriting page ' + (index + 1) + '">' +
+              '<div class="page-number">Page ' + pageNumber + '</div>' +
+            '</section>'
+          );
+        });
+      }
+
+      const totalPages = pdfPages.length;
+      const pageMarkup = pdfPages.map(markup =>
+        markup.replace(/Page \d+(?=<\/div>)/, match => match.replace(/\d+$/, number => number))
+      ).join("");
+
+      // Update the text-only page number now that the final page count is known.
+      const numberedMarkup = pageMarkup.replace(
+        /<div class="page-number">Page 1<\/div>/,
+        '<div class="page-number">Page 1 of ' + totalPages + '</div>'
+      ).replace(/<div class="page-number">Page (\d+)<\/div>/g,
+        (match, number) => '<div class="page-number">Page ' + number + ' of ' + totalPages + '</div>'
+      );
 
       printWindow.document.open();
-      printWindow.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8">' +
+      printWindow.document.write(
+        '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">' +
         '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
         '<title>' + escapeHtml(note.title) + '</title><style>' +
-        '@page{size:A4;margin:12mm}*{box-sizing:border-box}body{margin:0;color:#202238;font-family:Arial,sans-serif}' +
-        '.pdf-page{position:relative;min-height:270mm;page-break-after:always;break-after:page;padding-bottom:12mm}' +
-        '.pdf-page:last-child{page-break-after:auto;break-after:auto}h1{font-size:22px;margin:0 0 12px;overflow-wrap:anywhere}' +
-        '.typed-note{font-size:13px;line-height:1.55;white-space:normal;margin:0 0 14px;overflow-wrap:anywhere}' +
-        '.handwriting{display:block;width:100%;height:auto;border:1px solid #e5e5e5}' +
-        '.page-number{position:absolute;bottom:0;right:0;color:#777;font-size:10px}' +
-        '@media screen{body{background:#eee}.pdf-page{background:#fff;width:210mm;min-height:297mm;margin:12px auto;padding:12mm;box-shadow:0 2px 12px #bbb}}' +
-        '@media print{.pdf-page{margin:0}}' +
-        '</style></head><body>' + pageMarkup +
-        '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},350);};<\/script>' +
-        '</body></html>');
+        '@page{size:A4 portrait;margin:0}' +
+        '*{box-sizing:border-box}' +
+        'html,body{margin:0;padding:0;color:#202238;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+        '.pdf-page{position:relative;width:210mm;height:297mm;padding:14mm;overflow:hidden;background:#fff;break-after:page;page-break-after:always}' +
+        '.pdf-page:last-child{break-after:auto;page-break-after:auto}' +
+        '.text-page{display:flex;flex-direction:column;justify-content:flex-start}' +
+        '.document-label{font-size:9pt;font-weight:700;letter-spacing:2px;color:#635bdb;margin-bottom:10mm}' +
+        '.text-page h1,.handwriting-page h1{font-size:20pt;line-height:1.2;margin:0 0 9mm;overflow-wrap:anywhere}' +
+        '.typed-note{font-size:12pt;line-height:1.7;white-space:normal;overflow-wrap:anywhere;word-break:normal}' +
+        '.handwriting-page{display:flex;flex-direction:column;align-items:stretch}' +
+        '.handwriting-page h1{font-size:15pt;margin:0 0 5mm;flex:0 0 auto}' +
+        '.handwriting{display:block;width:100%;height:calc(100% - 15mm);min-height:0;object-fit:contain;object-position:top center}' +
+        '.page-number{position:absolute;right:14mm;bottom:8mm;color:#777;font-size:9pt}' +
+        '@media screen{body{background:#e9e9ef;padding:10px 0}.pdf-page{margin:10px auto;box-shadow:0 2px 14px rgba(0,0,0,.16)}}' +
+        '@media print{html,body{background:#fff}.pdf-page{margin:0;box-shadow:none}}' +
+        '</style></head><body>' + numberedMarkup +
+        '<script>' +
+          'window.addEventListener("load",function(){' +
+            'Promise.all(Array.from(document.images).map(function(img){' +
+              'return img.decode ? img.decode().catch(function(){}) : Promise.resolve();' +
+            '})).then(function(){' +
+              'setTimeout(function(){window.focus();window.print();},250);' +
+            '});' +
+          '});' +
+        '<\/script></body></html>'
+      );
       printWindow.document.close();
-      status.textContent = "PDF print view opened. Choose Save as PDF in the print options.";
+      status.textContent = "Print-ready A4 PDF opened. Choose Save as PDF in the print options.";
     }
 
     function makeButton(label, className, action) {
