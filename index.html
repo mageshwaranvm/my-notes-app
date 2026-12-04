@@ -336,6 +336,27 @@
     .editor-heading h2 { margin:3px 0 0; font-size:23px; }
     .editor-heading .eyebrow { color:#8279c9; }
     .editor-panel .drawing-label { margin-top:18px; }
+    .note-metadata { display:grid; gap:0; }
+    .focus-details-button { white-space:nowrap; }
+    .editor-panel.focus-mode { inset:0; width:100vw; height:100dvh; max-height:none; display:flex; flex-direction:column; padding:clamp(12px,2vw,24px); border:0; border-radius:0; }
+    .editor-panel.focus-mode .editor-heading { flex:0 0 auto; margin-bottom:10px; padding-bottom:10px; }
+    .editor-panel.focus-mode .editor-heading .eyebrow { display:none; }
+    .editor-panel.focus-mode #noteForm { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+    .editor-panel.focus-mode .note-metadata { display:none !important; }
+    .editor-panel.focus-mode .note-content-field textarea { height:calc(100dvh - 285px); min-height:260px; resize:none; }
+    .editor-panel.focus-mode .handwriting-field { display:flex; flex-direction:column; min-height:0; }
+    .editor-panel.focus-mode .handwriting-field .drawing-label { margin-top:4px; }
+    .editor-panel.focus-mode .canvas-wrap { height:calc(100dvh - 310px); max-height:none; min-height:280px; flex:1 1 auto; }
+    .editor-panel.focus-mode .canvas-hint { display:none; }
+    .editor-panel.focus-mode .form-actions { padding:10px 0 4px; background:#fff; }
+    @media(max-width:600px) {
+      .editor-panel.focus-mode { padding:10px; }
+      .editor-panel.focus-mode .drawing-tools { gap:6px; padding:7px; }
+      .editor-panel.focus-mode .drawing-tools button { padding:8px 10px; }
+      .editor-panel.focus-mode .page-tools { gap:6px; padding:7px; }
+      .editor-panel.focus-mode .canvas-wrap { height:calc(100dvh - 335px); }
+      .editor-panel.focus-mode .note-content-field textarea { height:calc(100dvh - 255px); }
+    }
     @media(max-width:850px) { .app > .notes { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media(max-width:620px) {
       body { padding:16px 13px 32px; }
@@ -449,20 +470,22 @@
       </div>
     </div>
     <section class="panel editor-panel" id="editorPanel" aria-label="Note editor" hidden>
-      <div class="editor-heading"><div><span class="eyebrow">NOTE WORKSPACE</span><h2 id="editorHeading">Create a note</h2></div><button class="secondary" id="editorClose" type="button" aria-label="Close editor">Close</button></div>
+      <div class="editor-heading"><div><span class="eyebrow">NOTE WORKSPACE</span><h2 id="editorHeading">Create a note</h2></div><div class="form-actions"><button class="secondary focus-details-button" id="editNoteDetails" type="button" hidden>Edit title &amp; folder</button><button class="secondary" id="editorClose" type="button" aria-label="Close editor">Close</button></div></div>
       <form id="noteForm">
-        <div class="field">
-          <label for="noteTitle">Title</label>
-          <input id="noteTitle" maxlength="100" placeholder="Give your note a title" required>
+        <div class="note-metadata" id="noteMetadataFields">
+          <div class="field">
+            <label for="noteTitle">Title</label>
+            <input id="noteTitle" maxlength="100" placeholder="Give your note a title" required>
+          </div>
+          <div class="field">
+            <label for="noteFolder">Folder</label>
+            <input id="noteFolder" maxlength="40" list="folderSuggestions" value="General" placeholder="e.g. Work, Study, Personal">
+            <datalist id="folderSuggestions"></datalist>
+          </div>
         </div>
         <div class="field note-content-field" id="textNoteField">
           <label for="noteContent">Your note</label>
           <textarea id="noteContent" maxlength="10000" placeholder="Type your note here..."></textarea>
-        </div>
-        <div class="field">
-          <label for="noteFolder">Folder</label>
-          <input id="noteFolder" maxlength="40" list="folderSuggestions" value="General" placeholder="e.g. Work, Study, Personal">
-          <datalist id="folderSuggestions"></datalist>
         </div>
         <div class="field">
           <label for="checklistInput">Checklist (optional)</label>
@@ -560,6 +583,9 @@
     const noteTypeChooser = document.getElementById("noteTypeChooser");
     const textNoteField = document.getElementById("textNoteField");
     const handwritingNoteField = document.getElementById("handwritingNoteField");
+    const noteMetadataFields = document.getElementById("noteMetadataFields");
+    const editNoteDetails = document.getElementById("editNoteDetails");
+    const editorPanel = document.getElementById("editorPanel");
 
     let notes = loadNotes();
     let currentNoteType = "mixed";
@@ -795,6 +821,7 @@
     }
 
     canvas.addEventListener("pointerdown", event => {
+      enterWritingMode();
       if (event.pointerType === "touch" || activePointerId !== null) return;
       event.preventDefault();
       activePointerId = event.pointerId;
@@ -944,13 +971,20 @@
       window.requestAnimationFrame(() => {
         resizeCanvas();
         redrawCanvas();
-        if (editingId) contentInput.focus();
-        else titleInput.focus();
+        if (editingId && currentNoteType === "handwritten") {
+          enterWritingMode();
+        } else if (editingId) {
+          contentInput.focus();
+        } else {
+          titleInput.focus();
+        }
       });
     }
 
     function closeEditor() {
       document.getElementById("editorPanel").hidden = true;
+      document.getElementById("editorPanel").classList.remove("focus-mode");
+      editNoteDetails.hidden = true;
       document.body.classList.remove("editor-open");
     }
 
@@ -1040,6 +1074,22 @@
       handwritingNoteField.hidden = currentNoteType === "text";
     }
 
+    function enterWritingMode() {
+      if (editorPanel.hidden) return;
+      editorPanel.classList.add("focus-mode");
+      editNoteDetails.hidden = false;
+    }
+
+    function exitWritingMode() {
+      editorPanel.classList.remove("focus-mode");
+      editNoteDetails.hidden = true;
+      noteMetadataFields.scrollIntoView({ behavior:"smooth", block:"start" });
+      titleInput.focus({ preventScroll:true });
+    }
+
+    editNoteDetails.addEventListener("click", exitWritingMode);
+    contentInput.addEventListener("focus", enterWritingMode);
+
     function inferNoteType(note) {
       const hasText = Boolean(String(note.content || "").trim());
       const notePages = Array.isArray(note.pages) ? note.pages : [];
@@ -1055,6 +1105,8 @@
       editingId = null;
       currentNoteType = "mixed";
       applyNoteTypeVisibility();
+      editorPanel.classList.remove("focus-mode");
+      editNoteDetails.hidden = true;
       strokes = [];
       pages = [{ strokes: [], paper: "blank" }];
       activePageIndex = 0;
