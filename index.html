@@ -96,7 +96,7 @@
     .drawing-tools input[type="color"] { width: 42px; height: 38px; padding: 3px; }
     .drawing-tools input[type="range"] { width: 110px; padding: 0; }
     .canvas-wrap { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-    #drawingCanvas { display: block; width: 100%; height: auto; aspect-ratio: 210 / 297; touch-action: none; cursor: crosshair; background: #fff; }
+    #drawingCanvas { display: block; width: 100%; height: auto; aspect-ratio: 210 / 297; touch-action: none; cursor: crosshair; background-color: #fff; background-repeat: repeat; }
     .canvas-hint { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
     .drawing-label { margin-top: 18px; }
     .page-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin: 12px 0; }
@@ -348,7 +348,10 @@
     .editor-panel.focus-mode .handwriting-field .drawing-label { margin-top:4px; }
     .editor-panel.focus-mode .canvas-wrap { height:calc(100dvh - 310px); max-height:none; min-height:280px; flex:1 1 auto; }
     .editor-panel.focus-mode .canvas-hint { display:none; }
-    .editor-panel.focus-mode .form-actions { padding:10px 0 4px; background:#fff; }
+    .editor-panel.focus-mode .drawing-tools { position:sticky; top:0; z-index:6; padding:8px; margin:4px 0 8px; background:rgba(255,255,255,.97); border-bottom:1px solid #efedf6; box-shadow:0 4px 10px rgba(30,31,65,.05); }
+    .editor-panel.focus-mode .drawing-tools button { min-height:42px; }
+    .editor-panel.focus-mode .form-actions { position:sticky; bottom:0; z-index:7; padding:10px 0 max(10px, env(safe-area-inset-bottom)); background:rgba(255,255,255,.98); border-top:1px solid #efedf6; box-shadow:0 -5px 14px rgba(30,31,65,.06); }
+    .editor-panel.focus-mode #saveButton { min-height:48px; min-width:150px; }
     @media(max-width:600px) {
       .editor-panel.focus-mode { padding:10px; }
       .editor-panel.focus-mode .drawing-tools { gap:6px; padding:7px; }
@@ -732,76 +735,63 @@
 
     function redrawCanvas() {
       const rect = canvas.getBoundingClientRect();
+      const gap = (paperStyle.value === "lined" ? 28 : 24) * canvasZoom;
+      canvas.style.backgroundColor = "#fff";
+      if (paperStyle.value === "lined") {
+        canvas.style.backgroundImage = "linear-gradient(to bottom, transparent calc(100% - 1px), #dce5f5 100%)";
+        canvas.style.backgroundSize = "100% " + gap + "px";
+      } else if (paperStyle.value === "grid") {
+        canvas.style.backgroundImage = "linear-gradient(to right, transparent calc(100% - 1px), #e5e7f2 100%), linear-gradient(to bottom, transparent calc(100% - 1px), #e5e7f2 100%)";
+        canvas.style.backgroundSize = gap + "px " + gap + "px";
+      } else {
+        canvas.style.backgroundImage = "none";
+      }
+      // Paper is a CSS layer beneath the transparent ink canvas. Erasing ink
+      // therefore never paints white over the paper or puts guides above writing.
       ctx.clearRect(0, 0, rect.width, rect.height);
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, rect.width, rect.height);
-      if (paperStyle.value === "lined") {
-        ctx.strokeStyle = "#dce5f5";
-        ctx.lineWidth = Math.max(0.7, canvasZoom);
-        const lineGap = 28 * canvasZoom;
-        for (let y = lineGap; y < rect.height; y += lineGap) {
-          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(rect.width, y); ctx.stroke();
-        }
-      } else if (paperStyle.value === "grid") {
-        ctx.strokeStyle = "#e5e7f2";
-        ctx.lineWidth = Math.max(0.6, canvasZoom * 0.85);
-        const gridGap = 24 * canvasZoom;
-        for (let x = gridGap; x < rect.width; x += gridGap) {
-          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, rect.height); ctx.stroke();
-        }
-        for (let y = gridGap; y < rect.height; y += gridGap) {
-          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(rect.width, y); ctx.stroke();
-        }
-      }
       strokes.forEach(stroke => drawStroke(stroke));
-      // Repaint paper guides after the white eraser pass, keeping the notebook grid intact.
+    }
+
+    function drawStrokeSegment(stroke, a, b, rect) {
+      const pressure = b.pressure > 0 ? b.pressure : 0.5;
       ctx.save();
-      if (paperStyle.value === "lined") {
-        ctx.strokeStyle = "#dce5f5"; ctx.lineWidth = Math.max(0.7, canvasZoom);
-        const gap = 28 * canvasZoom;
-        for (let y=gap; y<rect.height; y+=gap) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(rect.width,y); ctx.stroke(); }
-      } else if (paperStyle.value === "grid") {
-        ctx.strokeStyle = "#e5e7f2"; ctx.lineWidth = Math.max(0.6, canvasZoom*.85);
-        const gap = 24 * canvasZoom;
-        for (let x=gap; x<rect.width; x+=gap) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,rect.height); ctx.stroke(); }
-        for (let y=gap; y<rect.height; y+=gap) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(rect.width,y); ctx.stroke(); }
-      }
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
+      ctx.globalAlpha = stroke.tool === "highlighter" ? 0.18 : 1;
+      ctx.strokeStyle = stroke.color || "#202238";
+      ctx.lineWidth = stroke.tool === "eraser"
+        ? Math.max(12, stroke.size * 5)
+        : stroke.tool === "highlighter"
+          ? Math.max(8, stroke.size * 4)
+          : Math.max(1, stroke.size * (0.35 + pressure * 1.3));
+      ctx.beginPath();
+      ctx.moveTo(a.x * rect.width, a.y * rect.height);
+      ctx.lineTo(b.x * rect.width, b.y * rect.height);
+      ctx.stroke();
       ctx.restore();
     }
 
     function drawStroke(stroke) {
       if (!stroke.points || stroke.points.length === 0) return;
       const rect = canvas.getBoundingClientRect();
-      ctx.save();
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = stroke.tool === "highlighter" ? 0.18 : 1;
-      ctx.strokeStyle = stroke.tool === "eraser" ? "#ffffff" : (stroke.color || "#202238");
-      for (let i = 1; i < stroke.points.length; i++) {
-        const a = stroke.points[i - 1];
-        const b = stroke.points[i];
-        const pressure = b.pressure > 0 ? b.pressure : 0.5;
-        ctx.lineWidth = stroke.tool === "eraser"
-          ? Math.max(12, stroke.size * 5)
-          : stroke.tool === "highlighter"
-            ? Math.max(8, stroke.size * 4)
-            : Math.max(1, stroke.size * (0.35 + pressure * 1.3));
-        ctx.beginPath();
-        ctx.moveTo(a.x * rect.width, a.y * rect.height);
-        ctx.lineTo(b.x * rect.width, b.y * rect.height);
-        ctx.stroke();
-      }
       if (stroke.points.length === 1) {
         const p = stroke.points[0];
-        ctx.fillStyle = stroke.tool === "eraser" ? "#ffffff" : (stroke.color || "#202238");
-        ctx.beginPath();
+        ctx.save();
+        ctx.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
+        ctx.globalAlpha = stroke.tool === "highlighter" ? 0.18 : 1;
+        ctx.fillStyle = stroke.color || "#202238";
         const dotSize = stroke.tool === "eraser" ? Math.max(6, stroke.size * 2.5)
           : stroke.tool === "highlighter" ? Math.max(4, stroke.size * 2) : Math.max(1, stroke.size * 0.5);
+        ctx.beginPath();
         ctx.arc(p.x * rect.width, p.y * rect.height, dotSize, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+        return;
       }
-      ctx.restore();
+      for (let i = 1; i < stroke.points.length; i++) {
+        drawStrokeSegment(stroke, stroke.points[i - 1], stroke.points[i], rect);
+      }
     }
 
     function setTool(tool) {
@@ -833,7 +823,7 @@
         points: [canvasPoint(event)]
       };
       strokes.push(activeStroke);
-      redrawCanvas();
+      drawStroke(activeStroke);
     });
 
     canvas.addEventListener("pointermove", event => {
@@ -841,8 +831,14 @@
       event.preventDefault();
       const coalesced = typeof event.getCoalescedEvents === "function"
         ? event.getCoalescedEvents() : [event];
-      coalesced.forEach(pointEvent => activeStroke.points.push(canvasPoint(pointEvent)));
-      redrawCanvas();
+      const rect = canvas.getBoundingClientRect();
+      let previous = activeStroke.points[activeStroke.points.length - 1];
+      coalesced.forEach(pointEvent => {
+        const next = canvasPoint(pointEvent);
+        activeStroke.points.push(next);
+        drawStrokeSegment(activeStroke, previous, next, rect);
+        previous = next;
+      });
     });
 
     function finishStroke(event) {
@@ -1651,7 +1647,10 @@
             uploads.set(row.id, {
               user_id: cloudUser.id, id: row.id, title: row.title || "",
               content: row.content || "", strokes: row.strokes || [],
-              pages: row.pages || [], updated_at: tombstoneMap.get(row.id), is_deleted: true
+              pages: row.pages || [], folder: row.folder || "General",
+              is_pinned: Boolean(row.is_pinned), is_favorite: Boolean(row.is_favorite),
+              checklist: Array.isArray(row.checklist) ? row.checklist : [],
+              updated_at: tombstoneMap.get(row.id), is_deleted: true
             });
             continue;
           }
@@ -1706,6 +1705,10 @@
               content: oldRow ? oldRow.content || "" : "",
               strokes: oldRow ? oldRow.strokes || [] : [],
               pages: oldRow ? oldRow.pages || [] : [],
+              folder: oldRow ? oldRow.folder || "General" : "General",
+              is_pinned: oldRow ? Boolean(oldRow.is_pinned) : false,
+              is_favorite: oldRow ? Boolean(oldRow.is_favorite) : false,
+              checklist: oldRow && Array.isArray(oldRow.checklist) ? oldRow.checklist : [],
               updated_at: updatedAt, is_deleted: true
             });
           }
@@ -1728,7 +1731,7 @@
       } catch (error) {
         console.error("Cloud sync failed:", error);
         setCloudStatus(navigator.onLine
-          ? "Sync could not finish. Your device copy is safe; try Sync now."
+          ? "Sync failed: " + (error && error.message ? error.message : "Please try Sync now.") + " Your device copy is safe."
           : "Offline. Your changes are saved here and will sync when internet returns.");
       } finally {
         cloudSyncBusy = false;
