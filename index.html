@@ -870,7 +870,9 @@
             continue;
           }
 
-          if (deletedTime > 0 && deletedTime < remoteTime) tombstoneMap.delete(row.id);\n\n          if (row.is_deleted) {
+          if (deletedTime > 0 && deletedTime < remoteTime) tombstoneMap.delete(row.id);
+
+          if (row.is_deleted) {
             if (local && localTime > remoteTime) {
               uploads.set(row.id, noteToCloudRow(local, cloudUser.id));
               tombstoneMap.delete(row.id);
