@@ -482,15 +482,15 @@
             <input id="noteFolder" maxlength="40" list="folderSuggestions" value="General" placeholder="e.g. Work, Study, Personal">
             <datalist id="folderSuggestions"></datalist>
           </div>
+          <div class="field">
+            <label for="checklistInput">Checklist (optional)</label>
+            <textarea id="checklistInput" maxlength="4000" rows="3" placeholder="One task per line&#10;Example: Review project notes"></textarea>
+            <p class="checklist-editor-hint">Enter one task per line. You can tick tasks directly from the saved note.</p>
+          </div>
         </div>
         <div class="field note-content-field" id="textNoteField">
           <label for="noteContent">Your note</label>
           <textarea id="noteContent" maxlength="10000" placeholder="Type your note here..."></textarea>
-        </div>
-        <div class="field">
-          <label for="checklistInput">Checklist (optional)</label>
-          <textarea id="checklistInput" maxlength="4000" rows="3" placeholder="One task per line&#10;Example: Review project notes"></textarea>
-          <p class="checklist-editor-hint">Enter one task per line. You can tick tasks directly from the saved note.</p>
         </div>
         <div class="field handwriting-field" id="handwritingNoteField">
           <label class="drawing-label" for="drawingCanvas">Handwriting</label>
