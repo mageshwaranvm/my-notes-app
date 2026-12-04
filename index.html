@@ -701,6 +701,19 @@
         }
       }
       strokes.forEach(stroke => drawStroke(stroke));
+      // Repaint paper guides after the white eraser pass, keeping the notebook grid intact.
+      ctx.save();
+      if (paperStyle.value === "lined") {
+        ctx.strokeStyle = "#dce5f5"; ctx.lineWidth = Math.max(0.7, canvasZoom);
+        const gap = 28 * canvasZoom;
+        for (let y=gap; y<rect.height; y+=gap) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(rect.width,y); ctx.stroke(); }
+      } else if (paperStyle.value === "grid") {
+        ctx.strokeStyle = "#e5e7f2"; ctx.lineWidth = Math.max(0.6, canvasZoom*.85);
+        const gap = 24 * canvasZoom;
+        for (let x=gap; x<rect.width; x+=gap) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,rect.height); ctx.stroke(); }
+        for (let y=gap; y<rect.height; y+=gap) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(rect.width,y); ctx.stroke(); }
+      }
+      ctx.restore();
     }
 
     function drawStroke(stroke) {
