@@ -801,8 +801,7 @@
       highlighterTool.classList.toggle("active", tool === "highlighter");
     }
 
-    function canvasPoint(event) {
-      const rect = canvas.getBoundingClientRect();
+    function canvasPoint(event, rect = canvas.getBoundingClientRect()) {
       return {
         x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
         y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)),
@@ -832,9 +831,10 @@
       const coalesced = typeof event.getCoalescedEvents === "function"
         ? event.getCoalescedEvents() : [event];
       const rect = canvas.getBoundingClientRect();
+      const pointsToDraw = coalesced.length ? coalesced : [event];
       let previous = activeStroke.points[activeStroke.points.length - 1];
-      coalesced.forEach(pointEvent => {
-        const next = canvasPoint(pointEvent);
+      pointsToDraw.forEach(pointEvent => {
+        const next = canvasPoint(pointEvent, rect);
         activeStroke.points.push(next);
         drawStrokeSegment(activeStroke, previous, next, rect);
         previous = next;
