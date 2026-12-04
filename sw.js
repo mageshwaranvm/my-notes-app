@@ -52,7 +52,7 @@ self.addEventListener("fetch", event => {
       return fetch(event.request).then(response => {
         if (response && (
           (response.status === 200 && response.type === "basic") ||
-          (response.type === "opaque" && event.request.url.includes("cdn.jsdelivr.net/npm/@supabase/supabase-js@2/"))
+          (response.type === "opaque" && (event.request.url.includes("cdn.jsdelivr.net/npm/@supabase/supabase-js@2") || event.request.url.includes("unpkg.com/@supabase/supabase-js@2")))
         )) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
