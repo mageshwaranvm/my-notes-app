@@ -412,7 +412,8 @@
     function persistNotes() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
-        status.textContent = "Saved on this device.";\n        if (typeof scheduleCloudSync === "function") scheduleCloudSync();
+        status.textContent = "Saved on this device.";
+        if (typeof scheduleCloudSync === "function") scheduleCloudSync();
       } catch {
         status.textContent = "Could not save. Your browser storage may be full or unavailable.";
       }
