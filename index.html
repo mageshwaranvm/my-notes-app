@@ -1011,6 +1011,7 @@
     function hideNoteTypeChooser() {
       noteTypeChooser.hidden = true;
     }
+    document.getElementById("sidebarNewNote").addEventListener("click", showNoteTypeChooser);
     document.getElementById("dashboardNewNote").addEventListener("click", showNoteTypeChooser);
     document.getElementById("toolbarNewNote").addEventListener("click", showNoteTypeChooser);
     document.querySelectorAll("[data-note-type]").forEach(button => {
