@@ -1,4 +1,4 @@
-const CACHE_NAME = "my-notes-pwa-v13";
+const CACHE_NAME = "my-notes-pwa-v14";
 const APP_FILES = [
   "./",
   "./index.html",
