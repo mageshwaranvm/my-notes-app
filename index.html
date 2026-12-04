@@ -1034,20 +1034,61 @@
       }
     });
 
-    if (window.supabase && window.supabase.createClient) {
-      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-      });
-      supabaseClient.auth.onAuthStateChange((_event, session) => {
-        Promise.resolve().then(() => handleCloudSession(session));
-      });
-      supabaseClient.auth.getSession().then(({ data, error }) => {
-        if (error) setCloudStatus(error.message);
-        else handleCloudSession(data.session);
-      });
-    } else {
-      setCloudStatus("Cloud sign-in is unavailable until the app can load its sign-in library. Local notes still work.");
+    function initializeSupabaseClient() {
+      if (!window.supabase || !window.supabase.createClient) {
+        setCloudStatus("Cloud sign-in library could not be loaded. Your local notes are safe; connect to the internet and refresh to try again.");
+        return;
+      }
+      try {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+          Promise.resolve().then(() => handleCloudSession(session));
+        });
+        supabaseClient.auth.getSession().then(({ data, error }) => {
+          if (error) setCloudStatus(error.message);
+          else handleCloudSession(data.session);
+        });
+      } catch (error) {
+        console.error("Supabase initialization failed:", error);
+        setCloudStatus("Cloud sign-in could not start. Your local notes are safe; please refresh and try again.");
+      }
     }
+
+    function loadSupabaseLibrary() {
+      if (window.supabase && window.supabase.createClient) {
+        initializeSupabaseClient();
+        return;
+      }
+      const cdnUrls = [
+        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+        "https://unpkg.com/@supabase/supabase-js@2"
+      ];
+      let attempt = 0;
+      const tryNextCdn = () => {
+        if (window.supabase && window.supabase.createClient) {
+          initializeSupabaseClient();
+          return;
+        }
+        if (attempt >= cdnUrls.length) {
+          setCloudStatus("Could not load the cloud sign-in library. Check your internet connection and refresh. Your local notes are safe.");
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = cdnUrls[attempt++];
+        script.async = true;
+        script.onload = () => {
+          if (window.supabase && window.supabase.createClient) initializeSupabaseClient();
+          else tryNextCdn();
+        };
+        script.onerror = tryNextCdn;
+        document.head.appendChild(script);
+      };
+      tryNextCdn();
+    }
+
+    loadSupabaseLibrary();
 
     window.addEventListener("online", scheduleCloudSync);
     window.addEventListener("focus", scheduleCloudSync);
