@@ -544,6 +544,8 @@
     let pages = [{ strokes: [], paper: "blank" }];
     let activePageIndex = 0;
     let canvasZoom = 1;
+    let pendingZoomFrame = 0;
+    let pendingZoomValue = null;
     const touchPointers = new Map();
     let pinchStartDistance = 0;
     let pinchStartZoom = 1;
@@ -648,7 +650,11 @@
         const distance = Math.max(1, touchDistance(points[0], points[1]));
         const centerX = (points[0].x + points[1].x) / 2 - canvasWrap.getBoundingClientRect().left;
         const centerY = (points[0].y + points[1].y) / 2 - canvasWrap.getBoundingClientRect().top;
-        setCanvasZoom(pinchStartZoom * distance / pinchStartDistance, centerX, centerY);
+        pendingZoomValue = { zoom: pinchStartZoom * distance / pinchStartDistance, x: centerX, y: centerY };
+        if (!pendingZoomFrame) pendingZoomFrame = requestAnimationFrame(() => {
+          pendingZoomFrame = 0;
+          if (pendingZoomValue) setCanvasZoom(pendingZoomValue.zoom, pendingZoomValue.x, pendingZoomValue.y);
+        });
       } else if (lastTouchPoint) {
         canvasWrap.scrollLeft -= event.clientX - previous.x;
         canvasWrap.scrollTop -= event.clientY - previous.y;
@@ -703,9 +709,9 @@
       ctx.save();
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
+      ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = stroke.tool === "highlighter" ? 0.18 : 1;
-      ctx.strokeStyle = stroke.color || "#202238";
+      ctx.strokeStyle = stroke.tool === "eraser" ? "#ffffff" : (stroke.color || "#202238");
       for (let i = 1; i < stroke.points.length; i++) {
         const a = stroke.points[i - 1];
         const b = stroke.points[i];
@@ -722,7 +728,7 @@
       }
       if (stroke.points.length === 1) {
         const p = stroke.points[0];
-        ctx.fillStyle = stroke.color || "#202238";
+        ctx.fillStyle = stroke.tool === "eraser" ? "#ffffff" : (stroke.color || "#202238");
         ctx.beginPath();
         const dotSize = stroke.tool === "eraser" ? Math.max(6, stroke.size * 2.5)
           : stroke.tool === "highlighter" ? Math.max(4, stroke.size * 2) : Math.max(1, stroke.size * 0.5);
@@ -894,7 +900,8 @@
       window.requestAnimationFrame(() => {
         resizeCanvas();
         redrawCanvas();
-        titleInput.focus();
+        if (editingId) contentInput.focus();
+        else titleInput.focus();
       });
     }
 
@@ -1002,7 +1009,6 @@
       redrawCanvas();
       saveButton.textContent = "Update note";
       cancelButton.hidden = false;
-      titleInput.focus();
       status.textContent = "Editing note.";
       openEditor(false);
     }
@@ -1069,9 +1075,9 @@
         exportCtx.save();
         exportCtx.lineCap = "round";
         exportCtx.lineJoin = "round";
-        exportCtx.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
+        exportCtx.globalCompositeOperation = "source-over";
         exportCtx.globalAlpha = stroke.tool === "highlighter" ? 0.18 : 1;
-        exportCtx.strokeStyle = stroke.color || "#202238";
+        exportCtx.strokeStyle = stroke.tool === "eraser" ? "#ffffff" : (stroke.color || "#202238");
 
         for (let i = 1; i < stroke.points.length; i++) {
           const a = stroke.points[i - 1];
@@ -1094,7 +1100,7 @@
           const logicalRadius = stroke.tool === "eraser" ? Math.max(6, stroke.size * 2.5)
             : stroke.tool === "highlighter" ? Math.max(4, stroke.size * 2)
             : Math.max(1, stroke.size * 0.5);
-          exportCtx.fillStyle = stroke.color || "#202238";
+          exportCtx.fillStyle = stroke.tool === "eraser" ? "#ffffff" : (stroke.color || "#202238");
           exportCtx.beginPath();
           exportCtx.arc(
             point.x * exportCanvas.width,
@@ -1286,7 +1292,7 @@
         actions.append(
           makeButton(note.isPinned ? "Unpin" : "Pin", "secondary", () => toggleNoteFlag(note.id, "isPinned")),
           makeButton(note.isFavorite ? "★ Favourited" : "☆ Favourite", "secondary", () => toggleNoteFlag(note.id, "isFavorite")),
-          makeButton("Edit", "secondary", () => startEdit(note.id)),
+          makeButton("Open", "secondary", () => startEdit(note.id)),
           makeButton("Export PDF", "primary", () => exportNotePdf(note)),
           makeButton("Delete", "delete", () => removeNote(note.id))
         );
