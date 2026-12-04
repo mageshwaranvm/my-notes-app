@@ -112,7 +112,7 @@
     </div></header>
     <div class="dashboard-layout">
       <aside class="sidebar" aria-label="Notes navigation">
-            <section class="sidebar-panel auth-panel" aria-label="Cloud sync account">
+        <section class="sidebar-panel auth-panel" aria-label="Cloud sync account">
       <h2 class="auth-heading">Cloud sync</h2>
       <p class="subtitle">Sign in to back up your notes and sync them across your devices.</p>
       <div id="signedOutView">
@@ -138,13 +138,14 @@
       </div>
       <p class="status" id="cloudStatus" role="status" aria-live="polite">Not signed in. Notes remain saved on this device.</p>
     </section>
-\n
         <section class="sidebar-panel" aria-label="Folders and filters">
-          <p class="folder-label">Browse</p>    <div class="organisation-tools" aria-label="Organise notes">
-      <select id="folderFilter" aria-label="Filter by folder"><option value="all">All folders</option></select>
-      <select id="viewFilter" aria-label="Filter notes"><option value="all">All notes</option><option value="pinned">Pinned</option><option value="favorites">Favourites</option></select>
-    </div>
-
+          <p class="folder-label">Browse</p>
+          <div class="organisation-tools">
+            <label for="folderFilter">Folders</label>
+            <select id="folderFilter" aria-label="Filter by folder"><option value="all">All folders</option></select>
+            <label for="viewFilter">Quick filters</label>
+            <select id="viewFilter" aria-label="Filter notes"><option value="all">All notes</option><option value="pinned">📌 Pinned</option><option value="favorites">★ Favourites</option></select>
+          </div>
           <p class="checklist-editor-hint">Choose a folder or filter to narrow your notes.</p>
         </section>
       </aside>
@@ -207,73 +208,16 @@
         </div>
         <p class="status" id="status" role="status" aria-live="polite"></p>
       </form>
-    
         </section>
-        <div class="search-wrap">    <label class="search" for="searchInput">Search notes</label>
-    <input id="searchInput" class="search" type="search" placeholder="Search by title, note text, or task...">
-</div>
+        <div class="search-wrap">
+          <label class="search" for="searchInput">Search notes</label>
+          <input id="searchInput" class="search" type="search" placeholder="Search by title, note text, or task...">
+        </div>
         <div class="toolbar"><h2>YOUR NOTES <span id="noteCount">(0)</span></h2></div>
         <section class="notes" id="notesList" aria-live="polite"></section>
       </section>
     </div>
     <footer>Your notes are saved on this device. Cloud sync keeps them available across your devices.</footer>
-  </main>
-
-gestions" value="General" placeholder="e.g. Work, Study, Personal">
-          <datalist id="folderSuggestions"></datalist>
-        </div>
-        <div class="field">
-          <label for="checklistInput">Checklist (optional)</label>
-          <textarea id="checklistInput" maxlength="4000" rows="3" placeholder="One task per line&#10;Example: Review project notes"></textarea>
-          <p class="checklist-editor-hint">Enter one task per line. You can tick tasks directly from the saved note.</p>
-        </div>
-        <div class="field">
-          <label class="drawing-label" for="drawingCanvas">Handwriting</label>
-          <div class="drawing-tools" aria-label="Drawing tools">
-            <button class="secondary active" id="penTool" type="button">Pen</button>
-            <button class="secondary" id="eraserTool" type="button">Eraser</button>
-            <button class="secondary" id="highlighterTool" type="button">Highlighter</button>
-            <label for="penColor">Color</label>
-            <input id="penColor" type="color" value="#202238" aria-label="Pen color">
-            <label for="penSize">Size</label>
-            <input id="penSize" type="range" min="1" max="12" value="3" aria-label="Pen thickness">
-            <button class="secondary" id="undoStroke" type="button">Undo</button>
-            <button class="delete" id="clearDrawing" type="button">Clear</button>
-          </div>
-          <div class="page-tools" aria-label="Notebook pages">
-            <button class="secondary" id="previousPage" type="button">Previous</button>
-            <span id="pageIndicator" aria-live="polite">Page 1 of 1</span>
-            <button class="secondary" id="nextPage" type="button">Next</button>
-            <button class="primary" id="addPage" type="button">+ Add page</button>
-            <label for="paperStyle">Paper</label>
-            <select id="paperStyle" aria-label="Paper style">
-              <option value="blank">Blank</option>
-              <option value="lined">Lined</option>
-              <option value="grid">Grid</option>
-            </select>
-          </div>
-          <div class="canvas-wrap"><canvas id="drawingCanvas" aria-label="Handwriting area"></canvas></div>
-          <p class="canvas-hint">Write with your Focus Pen Pro. Touch input is ignored to help prevent accidental palm marks. Pressure sensitivity works when your browser reports stylus pressure.</p>
-        </div>
-        <div class="form-actions">
-          <button class="primary" id="saveButton" type="submit">Save note</button>
-          <button class="secondary" id="cancelButton" type="button" hidden>Cancel edit</button>
-        </div>
-        <p class="status" id="status" role="status" aria-live="polite"></p>
-      </form>
-    </section>
-
-    <div class="toolbar">
-      <h2>Your notes <span id="noteCount">(0)</span></h2>
-    </div>
-    <label class="search" for="searchInput">Search notes</label>
-    <input id="searchInput" class="search" type="search" placeholder="Search by title, note text, or task...">
-    <div class="organisation-tools" aria-label="Organise notes">
-      <select id="folderFilter" aria-label="Filter by folder"><option value="all">All folders</option></select>
-      <select id="viewFilter" aria-label="Filter notes"><option value="all">All notes</option><option value="pinned">Pinned</option><option value="favorites">Favourites</option></select>
-    </div>
-    <section class="notes" id="notesList" aria-live="polite"></section>
-    <footer>Your notes are saved on this device. Sign in above to back them up and sync across devices.</footer>
   </main>
 
   <script>
