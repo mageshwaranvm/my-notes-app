@@ -860,7 +860,7 @@
           const deletedTime = tombstoneMap.has(row.id)
             ? (new Date(tombstoneMap.get(row.id)).getTime() || 0) : 0;
 
-          if (deletedTime >= remoteTime && deletedTime > 0) {
+          if (deletedTime >= remoteTime && deletedTime >= localTime && deletedTime > 0) {
             localMap.delete(row.id);
             uploads.set(row.id, {
               user_id: cloudUser.id, id: row.id, title: row.title || "",
@@ -870,7 +870,7 @@
             continue;
           }
 
-          if (row.is_deleted) {
+          if (deletedTime > 0 && deletedTime < remoteTime) tombstoneMap.delete(row.id);\n\n          if (row.is_deleted) {
             if (local && localTime > remoteTime) {
               uploads.set(row.id, noteToCloudRow(local, cloudUser.id));
               tombstoneMap.delete(row.id);
@@ -890,7 +890,7 @@
               });
               tombstoneMap.delete(row.id);
             }
-          } else if (!deletedTime) {
+          } else if (!deletedTime || deletedTime < remoteTime) {
             localMap.set(row.id, {
               id: row.id, title: row.title || "", content: row.content || "",
               strokes: row.strokes || [], pages: row.pages || [],
