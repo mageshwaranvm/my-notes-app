@@ -290,10 +290,10 @@
     #zoomIndicator { min-width:48px; color:#5148bd; text-align:center; font-size:12px; font-weight:800; font-variant-numeric:tabular-nums; }
     .canvas-wrap { width:100%; max-height:68vh; overflow:auto; overscroll-behavior:contain;
       -webkit-overflow-scrolling:touch; padding:16px; border:1px solid #e3e1ed; border-radius:16px;
-      background:#ececf3; touch-action:pan-x pan-y; }
+      background:#ececf3; touch-action:none; }
     #drawingCanvas { display:block; width:100%; height:auto; max-width:none; aspect-ratio:auto;
       border:1px solid #e5e3ed; border-radius:3px; background:#fff; box-shadow:0 5px 18px rgba(31,29,66,.12);
-      touch-action:pan-x pan-y; cursor:crosshair; }
+      touch-action:none; cursor:crosshair; }
     .canvas-hint { margin-top:10px; padding:0 2px; }
     .drawing-tools { padding:10px; border:1px solid #ebe8f4; border-radius:13px; background:#faf9fd; }
     .page-tools { padding:10px; border:1px solid #ebe8f4; border-radius:13px; background:#faf9fd; }
@@ -479,7 +479,7 @@
             <button class="secondary" id="zoomReset" type="button">Fit page</button>
           </div>
           <div class="canvas-wrap" id="canvasViewport"><canvas id="drawingCanvas" aria-label="Handwriting area"></canvas></div>
-          <p class="canvas-hint">Write with your Focus Pen Pro. Touch input is ignored to help prevent accidental palm marks. Pressure sensitivity works when your browser reports stylus pressure.</p>
+          <p class="canvas-hint">Write with your Focus Pen Pro. Use two fingers to pinch in or out, and one finger to move around the zoomed page. Pressure sensitivity works when your browser reports stylus pressure.</p>
         </div>
         <div class="form-actions">
           <button class="primary" id="saveButton" type="submit">Save note</button>
@@ -544,6 +544,10 @@
     let pages = [{ strokes: [], paper: "blank" }];
     let activePageIndex = 0;
     let canvasZoom = 1;
+    const touchPointers = new Map();
+    let pinchStartDistance = 0;
+    let pinchStartZoom = 1;
+    let lastTouchPoint = null;
 
     function saveCurrentPage() {
       pages[activePageIndex] = { strokes: JSON.parse(JSON.stringify(strokes)), paper: paperStyle.value };
@@ -595,15 +599,77 @@
       redrawCanvas();
     }
 
-    function setCanvasZoom(nextZoom) {
-      canvasZoom = Math.max(0.5, Math.min(2.5, Math.round(nextZoom * 100) / 100));
+    function setCanvasZoom(nextZoom, focusX, focusY) {
+      const oldWidth = canvas.offsetWidth;
+      const oldHeight = canvas.offsetHeight;
+      const anchorX = Number.isFinite(focusX) ? focusX : canvasWrap.scrollLeft + canvasWrap.clientWidth / 2;
+      const anchorY = Number.isFinite(focusY) ? focusY : canvasWrap.scrollTop + canvasWrap.clientHeight / 2;
+      const relativeX = oldWidth ? (anchorX + canvasWrap.scrollLeft - canvas.offsetLeft) / oldWidth : 0.5;
+      const relativeY = oldHeight ? (anchorY + canvasWrap.scrollTop - canvas.offsetTop) / oldHeight : 0.5;
+      canvasZoom = Math.max(0.5, Math.min(3, Math.round(nextZoom * 100) / 100));
       zoomIndicator.textContent = Math.round(canvasZoom * 100) + "%";
       resizeCanvas();
+      const newWidth = canvas.offsetWidth;
+      const newHeight = canvas.offsetHeight;
+      canvasWrap.scrollLeft = Math.max(0, canvas.offsetLeft + relativeX * newWidth - anchorX);
+      canvasWrap.scrollTop = Math.max(0, canvas.offsetTop + relativeY * newHeight - anchorY);
     }
 
     document.getElementById("zoomOut").addEventListener("click", () => setCanvasZoom(canvasZoom - 0.25));
     document.getElementById("zoomIn").addEventListener("click", () => setCanvasZoom(canvasZoom + 0.25));
     document.getElementById("zoomReset").addEventListener("click", () => setCanvasZoom(1));
+
+    // Finger gestures: two fingers pinch to zoom; one finger pans the page.
+    // Stylus input continues to draw through the canvas pointer handlers.
+    function touchDistance(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+    canvasWrap.addEventListener("pointerdown", event => {
+      if (event.pointerType !== "touch") return;
+      event.preventDefault();
+      touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      canvasWrap.setPointerCapture(event.pointerId);
+      if (touchPointers.size === 2) {
+        const points = Array.from(touchPointers.values());
+        pinchStartDistance = Math.max(1, touchDistance(points[0], points[1]));
+        pinchStartZoom = canvasZoom;
+        lastTouchPoint = null;
+      } else if (touchPointers.size === 1) {
+        lastTouchPoint = { x: event.clientX, y: event.clientY };
+      }
+    });
+    canvasWrap.addEventListener("pointermove", event => {
+      if (event.pointerType !== "touch" || !touchPointers.has(event.pointerId)) return;
+      event.preventDefault();
+      const previous = touchPointers.get(event.pointerId);
+      touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (touchPointers.size >= 2) {
+        const points = Array.from(touchPointers.values());
+        const distance = Math.max(1, touchDistance(points[0], points[1]));
+        const centerX = (points[0].x + points[1].x) / 2 - canvasWrap.getBoundingClientRect().left;
+        const centerY = (points[0].y + points[1].y) / 2 - canvasWrap.getBoundingClientRect().top;
+        setCanvasZoom(pinchStartZoom * distance / pinchStartDistance, centerX, centerY);
+      } else if (lastTouchPoint) {
+        canvasWrap.scrollLeft -= event.clientX - previous.x;
+        canvasWrap.scrollTop -= event.clientY - previous.y;
+        lastTouchPoint = { x: event.clientX, y: event.clientY };
+      }
+    });
+    function finishTouchGesture(event) {
+      if (event.pointerType !== "touch") return;
+      touchPointers.delete(event.pointerId);
+      if (touchPointers.size === 2) {
+        const points = Array.from(touchPointers.values());
+        pinchStartDistance = Math.max(1, touchDistance(points[0], points[1]));
+        pinchStartZoom = canvasZoom;
+      } else if (touchPointers.size === 1) {
+        lastTouchPoint = Array.from(touchPointers.values())[0];
+      } else {
+        lastTouchPoint = null;
+      }
+    }
+    canvasWrap.addEventListener("pointerup", finishTouchGesture);
+    canvasWrap.addEventListener("pointercancel", finishTouchGesture);
 
     function redrawCanvas() {
       const rect = canvas.getBoundingClientRect();
@@ -612,17 +678,19 @@
       ctx.fillRect(0, 0, rect.width, rect.height);
       if (paperStyle.value === "lined") {
         ctx.strokeStyle = "#dce5f5";
-        ctx.lineWidth = 1;
-        for (let y = 28; y < rect.height; y += 28) {
+        ctx.lineWidth = Math.max(0.7, canvasZoom);
+        const lineGap = 28 * canvasZoom;
+        for (let y = lineGap; y < rect.height; y += lineGap) {
           ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(rect.width, y); ctx.stroke();
         }
       } else if (paperStyle.value === "grid") {
         ctx.strokeStyle = "#e5e7f2";
-        ctx.lineWidth = 1;
-        for (let x = 24; x < rect.width; x += 24) {
+        ctx.lineWidth = Math.max(0.6, canvasZoom * 0.85);
+        const gridGap = 24 * canvasZoom;
+        for (let x = gridGap; x < rect.width; x += gridGap) {
           ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, rect.height); ctx.stroke();
         }
-        for (let y = 24; y < rect.height; y += 24) {
+        for (let y = gridGap; y < rect.height; y += gridGap) {
           ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(rect.width, y); ctx.stroke();
         }
       }
