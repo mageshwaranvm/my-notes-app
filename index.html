@@ -104,6 +104,99 @@
     .page-tools select { border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:inherit; }
     footer { margin-top: 22px; color: var(--muted); text-align: center; font-size: 12px; }
     @media (min-width: 620px) { .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  
+    /* Colourful dashboard layout — presentation only; note data and logic stay unchanged. */
+    body {
+      padding: 22px 18px 44px;
+      background:
+        radial-gradient(circle at 8% 4%, rgba(255, 194, 120, .20), transparent 25rem),
+        radial-gradient(circle at 96% 20%, rgba(111, 204, 196, .18), transparent 28rem),
+        #f4f3fb;
+    }
+    .app {
+      width: min(1220px, 100%);
+      display: grid;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr);
+      grid-template-areas:
+        "hero hero"
+        "cloud cloud"
+        "editor toolbar"
+        "editor searchlabel"
+        "editor search"
+        "editor filters"
+        "editor notes"
+        "footer footer";
+      column-gap: 22px;
+      align-items: start;
+    }
+    .app > header {
+      grid-area: hero;
+      margin: 4px 0 20px;
+      padding: 30px 32px;
+      border-radius: 24px;
+      color: #fff;
+      background: linear-gradient(118deg, #6157d9 0%, #8065d8 48%, #25a99d 100%);
+      box-shadow: 0 14px 34px rgba(77, 70, 160, .18);
+    }
+    .app > header .eyebrow,
+    .app > header .subtitle { color: rgba(255,255,255,.88); }
+    .app > header h1 { font-size: clamp(34px, 6vw, 48px); }
+    .app > .auth-panel { grid-area: cloud; margin-bottom: 20px; }
+    .app > section.panel[aria-label="Note editor"] {
+      grid-area: editor;
+      width: 100%;
+      border-radius: 20px;
+      border-color: #e5e1f5;
+      box-shadow: 0 10px 30px rgba(42, 39, 92, .06);
+    }
+    .app > .toolbar { grid-area: toolbar; margin: 4px 2px 12px; }
+    .app > label.search { grid-area: searchlabel; margin: 0 0 7px; }
+    .app > input.search { grid-area: search; margin: 0 0 12px; }
+    .app > .organisation-tools { grid-area: filters; margin: 0 0 12px; }
+    .app > .notes { grid-area: notes; align-self: stretch; }
+    .app > footer { grid-area: footer; }
+    .panel, .note-card {
+      border-color: #e9e6f3;
+      box-shadow: 0 8px 26px rgba(42, 39, 92, .055);
+    }
+    .auth-panel { background: linear-gradient(110deg, #fff 0%, #f4f1ff 100%); }
+    .auth-heading { color: #5148bd; }
+    .primary { background: linear-gradient(110deg, #665bd8, #8065d8); }
+    .primary:hover { background: #5148bd; }
+    .secondary { background: #efedff; color: #5148bd; }
+    .organisation-tools select { background: #fff; border-color: #e3def5; }
+    .note-card { transition: transform .16s ease, box-shadow .16s ease; }
+    .note-card:nth-child(4n + 1) { background: #fff; }
+    .note-card:nth-child(4n + 2) { background: #f5f2ff; }
+    .note-card:nth-child(4n + 3) { background: #effaf8; }
+    .note-card:nth-child(4n) { background: #fff8ed; }
+    .note-card h3 { color: #302d52; }
+    .note-badge { background: #e9e6ff; color: #5148bd; }
+    .empty { background: rgba(255,255,255,.72); }
+    @media (hover: hover) {
+      .note-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(42,39,92,.09); }
+    }
+    @media (max-width: 819px) {
+      .app {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+          "hero"
+          "cloud"
+          "editor"
+          "toolbar"
+          "searchlabel"
+          "search"
+          "filters"
+          "notes"
+          "footer";
+        column-gap: 0;
+      }
+      .app > header { padding: 25px 23px; }
+      .app > section.panel[aria-label="Note editor"] { margin-bottom: 18px; }
+      .app > .toolbar { margin: 8px 2px 12px; }
+    }
+
   </style>
 </head>
 <body>
