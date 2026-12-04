@@ -72,6 +72,15 @@
     .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 2px 13px; }
     .toolbar h2 { margin: 0; font-size: 18px; }
     .search { margin-bottom: 14px; }
+    .organisation-tools { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 14px; }
+    .organisation-tools select { flex:1 1 145px; min-width:0; border:1px solid var(--line); border-radius:11px; padding:11px 12px; background:#fff; color:var(--ink); font:inherit; }
+    .checklist-editor-hint { margin:6px 0 0; color:var(--muted); font-size:12px; }
+    .note-badges { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 9px; }
+    .note-badge { display:inline-flex; align-items:center; padding:4px 8px; border-radius:999px; background:#f0efff; color:var(--accent-dark); font-size:11px; font-weight:700; }
+    .note-checklist { display:grid; gap:8px; margin:0 0 14px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:#fbfbfe; }
+    .checklist-item { display:flex; align-items:flex-start; gap:9px; color:#55596e; font-size:14px; line-height:1.4; }
+    .checklist-item input { width:17px; height:17px; margin:1px 0 0; flex:0 0 auto; accent-color:var(--accent); }
+    .checklist-item.done span { text-decoration:line-through; color:var(--muted); }
     .notes { display: grid; gap: 12px; }
     .note-card { padding: 18px; overflow-wrap: anywhere; }
     .note-card h3 { margin: 0 0 8px; font-size: 17px; }
@@ -143,6 +152,16 @@
           <textarea id="noteContent" maxlength="10000" placeholder="Type here, or write below..."></textarea>
         </div>
         <div class="field">
+          <label for="noteFolder">Folder</label>
+          <input id="noteFolder" maxlength="40" list="folderSuggestions" value="General" placeholder="e.g. Work, Study, Personal">
+          <datalist id="folderSuggestions"></datalist>
+        </div>
+        <div class="field">
+          <label for="checklistInput">Checklist (optional)</label>
+          <textarea id="checklistInput" maxlength="4000" rows="3" placeholder="One task per line&#10;Example: Review project notes"></textarea>
+          <p class="checklist-editor-hint">Enter one task per line. You can tick tasks directly from the saved note.</p>
+        </div>
+        <div class="field">
           <label class="drawing-label" for="drawingCanvas">Handwriting</label>
           <div class="drawing-tools" aria-label="Drawing tools">
             <button class="secondary active" id="penTool" type="button">Pen</button>
@@ -182,7 +201,11 @@
       <h2>Your notes <span id="noteCount">(0)</span></h2>
     </div>
     <label class="search" for="searchInput">Search notes</label>
-    <input id="searchInput" class="search" type="search" placeholder="Search by title or note text...">
+    <input id="searchInput" class="search" type="search" placeholder="Search by title, note text, or task...">
+    <div class="organisation-tools" aria-label="Organise notes">
+      <select id="folderFilter" aria-label="Filter by folder"><option value="all">All folders</option></select>
+      <select id="viewFilter" aria-label="Filter notes"><option value="all">All notes</option><option value="pinned">Pinned</option><option value="favorites">Favourites</option></select>
+    </div>
     <section class="notes" id="notesList" aria-live="polite"></section>
     <footer>Your notes are saved on this device. Sign in above to back them up and sync across devices.</footer>
   </main>
@@ -193,6 +216,10 @@
     const titleInput = document.getElementById("noteTitle");
     const contentInput = document.getElementById("noteContent");
     const searchInput = document.getElementById("searchInput");
+    const folderInput = document.getElementById("noteFolder");
+    const checklistInput = document.getElementById("checklistInput");
+    const folderFilter = document.getElementById("folderFilter");
+    const viewFilter = document.getElementById("viewFilter");
     const notesList = document.getElementById("notesList");
     const noteCount = document.getElementById("noteCount");
     const saveButton = document.getElementById("saveButton");
@@ -409,6 +436,62 @@
     window.addEventListener("resize", resizeCanvas);
     resizeCanvas();
 
+    function normalizedFolder(value) {
+      const folder = String(value || "").trim().replace(/\s+/g, " ").slice(0, 40);
+      return folder || "General";
+    }
+
+    function parseChecklist(value) {
+      return String(value || "").split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean)
+        .slice(0, 100)
+        .map(text => ({ text: text.slice(0, 240), done: false }));
+    }
+
+    function refreshFolderOptions() {
+      const current = folderFilter.value || "all";
+      const folders = Array.from(new Set(notes.map(note => normalizedFolder(note.folder))))
+        .sort((a, b) => a.localeCompare(b));
+      folderFilter.replaceChildren();
+      const allOption = document.createElement("option");
+      allOption.value = "all";
+      allOption.textContent = "All folders";
+      folderFilter.append(allOption);
+      folders.forEach(folder => {
+        const option = document.createElement("option");
+        option.value = folder;
+        option.textContent = folder;
+        folderFilter.append(option);
+      });
+      folderFilter.value = folders.includes(current) ? current : "all";
+      const suggestions = document.getElementById("folderSuggestions");
+      suggestions.replaceChildren();
+      folders.forEach(folder => {
+        const option = document.createElement("option");
+        option.value = folder;
+        suggestions.append(option);
+      });
+    }
+
+    function toggleNoteFlag(id, flag) {
+      const note = notes.find(item => item.id === id);
+      if (!note) return;
+      note[flag] = !Boolean(note[flag]);
+      note.updatedAt = new Date().toISOString();
+      persistNotes();
+      renderNotes();
+    }
+
+    function toggleChecklistItem(id, index, checked) {
+      const note = notes.find(item => item.id === id);
+      if (!note || !Array.isArray(note.checklist) || !note.checklist[index]) return;
+      note.checklist[index].done = checked;
+      note.updatedAt = new Date().toISOString();
+      persistNotes();
+      renderNotes();
+    }
+
     function persistNotes() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
@@ -439,6 +522,9 @@
       editingId = id;
       titleInput.value = note.title;
       contentInput.value = note.content;
+      folderInput.value = normalizedFolder(note.folder);
+      checklistInput.value = Array.isArray(note.checklist)
+        ? note.checklist.map(item => item.text || "").join("\n") : "";
       if (Array.isArray(note.pages) && note.pages.length) {
         pages = JSON.parse(JSON.stringify(note.pages));
       } else {
@@ -660,9 +746,20 @@
 
     function renderNotes() {
       const query = searchInput.value.trim().toLowerCase();
-      const filtered = notes.filter(note =>
-        note.title.toLowerCase().includes(query) ||
-        note.content.toLowerCase().includes(query)
+      refreshFolderOptions();
+      const folder = folderFilter.value;
+      const view = viewFilter.value;
+      const filtered = notes.filter(note => {
+        const tasks = Array.isArray(note.checklist) ? note.checklist.map(item => item.text || "").join(" ") : "";
+        const matchesSearch = note.title.toLowerCase().includes(query) ||
+          note.content.toLowerCase().includes(query) || tasks.toLowerCase().includes(query);
+        const matchesFolder = folder === "all" || normalizedFolder(note.folder) === folder;
+        const matchesView = view === "all" || (view === "pinned" ? Boolean(note.isPinned) : Boolean(note.isFavorite));
+        return matchesSearch && matchesFolder && matchesView;
+      }).sort((a, b) =>
+        Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)) ||
+        Number(Boolean(b.isFavorite)) - Number(Boolean(a.isFavorite)) ||
+        (new Date(b.updatedAt).getTime() || 0) - (new Date(a.updatedAt).getTime() || 0)
       );
 
       noteCount.textContent = "(" + notes.length + ")";
@@ -684,6 +781,24 @@
 
         const heading = document.createElement("h3");
         heading.textContent = note.title;
+        const badges = document.createElement("div");
+        badges.className = "note-badges";
+        const folderBadge = document.createElement("span");
+        folderBadge.className = "note-badge";
+        folderBadge.textContent = normalizedFolder(note.folder);
+        badges.append(folderBadge);
+        if (note.isPinned) {
+          const badge = document.createElement("span");
+          badge.className = "note-badge";
+          badge.textContent = "Pinned";
+          badges.append(badge);
+        }
+        if (note.isFavorite) {
+          const badge = document.createElement("span");
+          badge.className = "note-badge";
+          badge.textContent = "★ Favourite";
+          badges.append(badge);
+        }
 
         const body = document.createElement("p");
         body.textContent = note.content;
@@ -703,13 +818,30 @@
         const actions = document.createElement("div");
         actions.className = "note-actions";
         actions.append(
+          makeButton(note.isPinned ? "Unpin" : "Pin", "secondary", () => toggleNoteFlag(note.id, "isPinned")),
+          makeButton(note.isFavorite ? "★ Favourited" : "☆ Favourite", "secondary", () => toggleNoteFlag(note.id, "isFavorite")),
           makeButton("Edit", "secondary", () => startEdit(note.id)),
           makeButton("Export PDF", "primary", () => exportNotePdf(note)),
           makeButton("Delete", "delete", () => removeNote(note.id))
         );
+        const checklist = document.createElement("div");
+        checklist.className = "note-checklist";
+        (Array.isArray(note.checklist) ? note.checklist : []).forEach((item, index) => {
+          const label = document.createElement("label");
+          label.className = "checklist-item" + (item.done ? " done" : "");
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.checked = Boolean(item.done);
+          checkbox.addEventListener("change", () => toggleChecklistItem(note.id, index, checkbox.checked));
+          const text = document.createElement("span");
+          text.textContent = item.text || "";
+          label.append(checkbox, text);
+          checklist.append(label);
+        });
 
-        card.append(heading);
+        card.append(heading, badges);
         if (note.content) card.append(body);
+        if (checklist.childElementCount) card.append(checklist);
         if (handwriting.textContent) card.append(handwriting);
         card.append(meta, actions);
         notesList.append(card);
@@ -720,6 +852,8 @@
       event.preventDefault();
       const title = titleInput.value.trim();
       const content = contentInput.value.trim();
+      const folder = normalizedFolder(folderInput.value);
+      const checklist = parseChecklist(checklistInput.value);
       saveCurrentPage();
       const hasInk = pages.some(page => page.strokes && page.strokes.length);
       if (!title || (!content && !hasInk)) {
@@ -736,6 +870,8 @@
           note.content = content;
           note.strokes = JSON.parse(JSON.stringify(strokes));
           note.pages = savedPages;
+          note.folder = folder;
+          note.checklist = checklist;
           note.updatedAt = now;
         }
       } else {
@@ -747,6 +883,10 @@
           content,
           strokes: JSON.parse(JSON.stringify(strokes)),
           pages: savedPages,
+          folder,
+          isPinned: false,
+          isFavorite: false,
+          checklist,
           updatedAt: now
         });
       }
@@ -762,6 +902,8 @@
     });
 
     searchInput.addEventListener("input", renderNotes);
+    folderFilter.addEventListener("change", renderNotes);
+    viewFilter.addEventListener("change", renderNotes);
     updatePageControls();
     renderNotes();
 
@@ -851,6 +993,10 @@
         content: note.content || "",
         strokes: Array.isArray(note.strokes) ? note.strokes : [],
         pages: Array.isArray(note.pages) ? note.pages : [],
+        folder: normalizedFolder(note.folder),
+        is_pinned: Boolean(note.isPinned),
+        is_favorite: Boolean(note.isFavorite),
+        checklist: Array.isArray(note.checklist) ? note.checklist : [],
         updated_at: note.updatedAt || new Date().toISOString(),
         is_deleted: false
       };
@@ -910,6 +1056,8 @@
               localMap.set(row.id, {
                 id: row.id, title: row.title || "", content: row.content || "",
                 strokes: row.strokes || [], pages: row.pages || [],
+                folder: row.folder || "General", isPinned: Boolean(row.is_pinned),
+                isFavorite: Boolean(row.is_favorite), checklist: Array.isArray(row.checklist) ? row.checklist : [],
                 updatedAt: row.updated_at
               });
               tombstoneMap.delete(row.id);
@@ -918,6 +1066,8 @@
             localMap.set(row.id, {
               id: row.id, title: row.title || "", content: row.content || "",
               strokes: row.strokes || [], pages: row.pages || [],
+              folder: row.folder || "General", isPinned: Boolean(row.is_pinned),
+              isFavorite: Boolean(row.is_favorite), checklist: Array.isArray(row.checklist) ? row.checklist : [],
               updatedAt: row.updated_at
             });
           }
