@@ -859,8 +859,8 @@
       const checklist = parseChecklist(checklistInput.value, existingChecklist);
       saveCurrentPage();
       const hasInk = pages.some(page => page.strokes && page.strokes.length);
-      if (!title || (!content && !hasInk)) {
-        status.textContent = "Add a title and either typed text or handwriting.";
+      if (!title || (!content && !hasInk && checklist.length === 0)) {
+        status.textContent = "Add a title and some text, handwriting, or checklist tasks.";
         return;
       }
 
